@@ -457,6 +457,14 @@
    var trackIdxInc = 1;
    var boundToNews = false;
    var useLateSelection = false;
+   var dateMatches = [];
+   var timeMatches = [];
+   var pickTrack = (hour) => {
+    if (trackIdx > -1) return rule.tracks[trackIdx];
+    var pool = trackIdx == -2 ? timeMatches[hour] : trackIdx == -3 ? dateMatches : null;
+    if (!pool || pool.length == 0) return null;
+    return pool.length == 1 ? pool[0] : pool[Math.floor(random() * pool.length)];
+   };
    if (rule.selection == "rotate") {
     var maxTime = 0;
     for (var t = 0; t < rule.tracks.length - 1; t++) {
@@ -475,21 +483,23 @@
     trackIdx = -1;
     for (var t = 0; t < rule.tracks.length; t++) {
      if (rule.tracks[t].title.includes(dateStr) || rule.tracks[t].album.includes(dateStr)) {
-      trackIdx = t;
-      break;
+      dateMatches.push(rule.tracks[t]);
      }
     }
+    if (dateMatches.length > 0) trackIdx = -3;
     trackIdxInc = 0;
    } else if (rule.selection == "time") {
-    rule.timeTracks = [];
+    timeMatches = [];
     var re = /\d+/g;
     for (var t = 0; t < rule.tracks.length; t++) {
      var str = rule.tracks[t].title + " " + rule.tracks[t].album;
      var m;
+     re.lastIndex = 0;
      while ((m = re.exec(str)) !== null) {
       var n = parseInt(m[0]);
       if (!isNaN(n) && n >= 0 && n < 24) {
-       rule.timeTracks[n] = rule.tracks[t];
+       if (!timeMatches[n]) timeMatches[n] = [];
+       if (timeMatches[n].indexOf(rule.tracks[t]) < 0) timeMatches[n].push(rule.tracks[t]);
       }
      }
     }
@@ -578,7 +588,7 @@
        ) {
         selTracks.push(this.trackRuleEngine.boundTracks[rule.introJingleId]);
        }
-       var track = trackIdx > -1 ? rule.tracks[trackIdx] : trackIdx == -2 ? rule.timeTracks[hours[i % 24]] : null;
+       var track = pickTrack(hours[i % 24]);
        if (track == null || track == undefined) continue;
        log("schedule at " + ts.toLocaleString() + ": " + trackIdx + " of " + rule.tracks.length + " " + track.title);
        selTracks.push(track);
@@ -606,7 +616,7 @@
       }
       this.scheduledTracks[i].newsPosition = rule.hour == -3 ? "before" : "after";
      } else {
-      var track = trackIdx > -1 ? rule.tracks[trackIdx] : trackIdx == -2 ? rule.timeTracks[hour] : null;
+      var track = pickTrack(hour);
       if (track == null || track == undefined) continue;
       this.scheduledTracks[i].tracks = [...this.scheduledTracks[i].tracks];
       if (rule.hour == -3) {
