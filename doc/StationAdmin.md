@@ -1,6 +1,6 @@
 # StationAdmin Shuffle Algorithm Documentation
 
-**Version:** 4.4.0
+**Version:** 4.5.1
 **Source:** [`src/StationAdmin.ts`](../src/StationAdmin.ts)
 
 ## Overview

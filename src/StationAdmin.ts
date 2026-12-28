@@ -1,5 +1,5 @@
-// StationAdmin v4.5.0
-// 21.11.2026
+// StationAdmin v4.5.1
+// 28.12.2026
 
 // Type definitions
 
@@ -451,7 +451,8 @@ interface ShuffleOptions {
       }
       if (jingleIntervalMin == 0) {
         var numJingles = addFirstJingle ? this.jingles.length + 1 : this.jingles.length;
-        jingleIntervalMin = Math.floor((duration / numJingles) / 60);
+        // at least 1 minute - an interval of 0 would never advance the scheduling loop below
+        jingleIntervalMin = Math.max(1, Math.floor((duration / numJingles) / 60));
       }
       var jingleIntervalMs = jingleIntervalMin * 60 * 1000;
 
@@ -686,11 +687,11 @@ interface ShuffleOptions {
       }
       else if (rule.selection == 'date') {
         var day = ts.getDate() < 10 ? "0" + ts.getDate() : "" + ts.getDate();
-        var mon = ts.getMonth() < 10 ? "0" + (ts.getMonth() + 1) : "" + (ts.getMonth() + 1);
+        var mon = ts.getMonth() < 9 ?"0" + (ts.getMonth() + 1) : "" + (ts.getMonth() + 1);
         var dateStr = day + "." + mon + ".";
         trackIdx = -1;
         for (var t = 0; t < rule.tracks!.length; t++) {
-          if (rule.tracks![t].title!.includes(dateStr) || rule.tracks![t].album!.includes(dateStr)) {
+          if ((rule.tracks![t].title || "").includes(dateStr) || (rule.tracks![t].album || "").includes(dateStr)) {
             dateMatches.push(rule.tracks![t]);
           }
         }
@@ -701,7 +702,7 @@ interface ShuffleOptions {
         timeMatches = [];
         var re = /\d+/g;
         for (var t = 0; t < rule.tracks!.length; t++) {
-          var str = rule.tracks![t].title + " " + rule.tracks![t].album;
+          var str = (rule.tracks![t].title || "") + " " + (rule.tracks![t].album || "");
           var m: RegExpExecArray | null;
           re.lastIndex = 0;
           while ((m = re.exec(str)) !== null) {

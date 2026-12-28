@@ -107,6 +107,7 @@ const trackStats = [];   // no 24h history available locally
 // Set duration and reference time for the algorithm
 opts.duration = duration;
 opts.time     = referenceDate.toISOString();
+if (process.env.SHUFFLE_DEBUG) opts.debug = true;
 
 // ---------------------------------------------------------------------------
 // Execute the shuffle algorithm
