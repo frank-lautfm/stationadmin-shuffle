@@ -1879,7 +1879,6 @@ interface ShuffleOptions {
     var skipJingle = false;
     var addScheduled = true;
     var tracksAdded = false;
-    var skipSchduled = false;
     while (nextScheduled != null && time >= nextScheduled.minTime && addScheduled) {
       addScheduled = true;
 
@@ -1888,7 +1887,6 @@ interface ShuffleOptions {
         if (lastIsJingle || nextIsJingle) {
           if (nextScheduled.jingleCollision == 'move') {
             if (moveCnt < 2) {
-              skipSchduled = true;
               addScheduled = false;
               moveCnt++;
             }
@@ -1922,7 +1920,8 @@ interface ShuffleOptions {
           tracksAdded = true;
         nextScheduled = sIdx < scheduler.scheduledTracks.length ? scheduler.scheduledTracks[sIdx++] : null;
         moveCnt = 0;
-      } else if (time > nextScheduled.maxTime || skipSchduled) {
+      } else if (time > nextScheduled.maxTime && nextScheduled.jingleCollision != 'move') {
+        // elements to be moved stay in the queue and are inserted after a later track
         nextScheduled = sIdx < scheduler.scheduledTracks.length ? scheduler.scheduledTracks[sIdx++] : null;
         moveCnt = 0;
       }

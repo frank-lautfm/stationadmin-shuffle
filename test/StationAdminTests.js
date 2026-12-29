@@ -2044,3 +2044,27 @@ testWithMultipleSeeds('newsNoRepeatOnSecondIteration - no duplicate news on mult
         );
     }
 });
+
+// Helpers for tests with synthetic playlists
+function makeTracks(count, type, firstId, duration, tags = []) {
+    return Array.from({ length: count }, (_, i) => ({
+        id: firstId + i, title: `${type} ${i}`, artist: `${type} artist ${i}`, type: type, duration: duration, tags: [...tags]
+    }));
+}
+
+const adTriggerTrack = { id: 0, title: 'START_AD_BREAK', artist: 'START_AD_BREAK', type: 'jingle', duration: 5, tags: [] };
+
+testWithMultipleSeeds('adTriggerMove - a colliding ad trigger is moved, not dropped', (seed) => {
+    const run = (strategy) => executeShuffleFunction(
+        [...makeTracks(100, 'song', 1000, 200), ...makeTracks(3, 'jingle', 2000, 10), { ...adTriggerTrack }],
+        { duration: 14400, jingleInterval: 5, adPositions: [15, 45], adJingleCollisionStrategy: strategy, time: time },
+        [], seed);
+    const countTriggers = (result) => result.filter(t => t.id === 0).length;
+
+    const moved = run('move_adtrigger');
+
+    assert.strictEqual(countTriggers(moved), countTriggers(run('keep_both')), 'No ad trigger may get lost');
+    moved.forEach((t, i) => {
+        if (t.id === 0) assert.notStrictEqual(moved[i - 1].type, 'jingle', 'Ad trigger directly after a jingle at ' + i);
+    });
+});

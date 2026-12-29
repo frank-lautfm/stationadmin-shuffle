@@ -1576,7 +1576,6 @@
   var skipJingle = false;
   var addScheduled = true;
   var tracksAdded = false;
-  var skipSchduled = false;
   while (nextScheduled != null && time >= nextScheduled.minTime && addScheduled) {
    addScheduled = true;
    if (nextScheduled.jingleCollision != "keep_both") {
@@ -1584,7 +1583,6 @@
     if (lastIsJingle || nextIsJingle) {
      if (nextScheduled.jingleCollision == "move") {
       if (moveCnt < 2) {
-       skipSchduled = true;
        addScheduled = false;
        moveCnt++;
       }
@@ -1622,7 +1620,7 @@
     tracksAdded = true;
     nextScheduled = sIdx < scheduler.scheduledTracks.length ? scheduler.scheduledTracks[sIdx++] : null;
     moveCnt = 0;
-   } else if (time > nextScheduled.maxTime || skipSchduled) {
+   } else if (time > nextScheduled.maxTime && nextScheduled.jingleCollision != "move") {
     nextScheduled = sIdx < scheduler.scheduledTracks.length ? scheduler.scheduledTracks[sIdx++] : null;
     moveCnt = 0;
    }

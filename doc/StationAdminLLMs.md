@@ -148,7 +148,7 @@ Ein Werbetrigger (Ad-Trigger) ist ein Track, der auf dem Server die Werbepause a
 |---|---|---|
 | Jingle und Werbetrigger einfügen | `keep_both` | Beide laufen. |
 | nur Werbetrigger einfügen | `remove_jingle` | Das Jingle direkt davor entfällt. |
-| Werbetrigger einen Song später einfügen | `move_adtrigger` | **Nicht empfehlen:** Auf dem Server wird der Trigger bei einer Kollision nicht verschoben, sondern ausgelassen. Es fehlen dann Werbetrigger. |
+| Werbetrigger einen Song später einfügen | `move_adtrigger` | Der Trigger läuft einen Titel später. Stößt er dort erneut auf ein Jingle, wird er ein zweites Mal verschoben und danach in jedem Fall eingefügt. |
 
 Verhalten im Detail:
 
@@ -631,7 +631,7 @@ Tag `Neu` vergeben und unter *Bevorzugte Titel* auf „viel häufiger“ setzen.
 | Jingle-Abstand wird nicht eingehalten | Tag-Pattern enthält Jingles; Kollision mit anderen Jingles oder Nachrichten |
 | Opener läuft jede Stunde vor den Nachrichten | Nachrichten-Track steht direkt hinter dem Opener (Kapitel 5.2) |
 | Opener fehlt | Jingle steht nicht an erster Stelle; Option aus; Tag-Pattern enthält Jingles; Sendung beginnt mit Nachrichten |
-| Werbetrigger fehlen | Trigger nicht in der Playlist; Kollision steht auf „Werbetrigger einen Song später einfügen“ |
+| Werbetrigger fehlen | Trigger nicht in der Playlist |
 | Werbetrigger um :15 und :45 statt an der gewünschten Position | Option „Werbetrigger … einfügen“ im Profil ausgeschaltet, Trigger aber in der Playlist |
 | Gebundenes Jingle läuft nicht | Jingle nicht in der Playlist; Typ „Album“; Mindestabstand der Regel oder Gruppe |
 | Gebundenes Jingle läuft bei allen Songs | Suchbegriff ohne lateinische Buchstaben oder Ziffern oder sehr kurz |
