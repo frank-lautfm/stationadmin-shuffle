@@ -1175,7 +1175,8 @@ interface ShuffleOptions {
       }
 
       if (track.id in this.lastPlays && this.lastPlays[track.id] < 60 * this.avoidRepeat) {
-        if (this.excludePreviousTracks) {
+        // only songs are excluded completely, other tracks are just penalized
+        if (this.excludePreviousTracks && track.type == SONG) {
           track.score = 999999;
         }
         else {
@@ -1343,23 +1344,30 @@ interface ShuffleOptions {
         }
         else if (tracks[i].type == MODERATION) {
           // preserved and linked moderations are not scored, so date tags must be checked here
-          if (iteration == 0 && this.wordDistribution != 'random' && this.isExcludedByDateTag(tracks[i])) {
+          if (this.wordDistribution != 'random' && this.isExcludedByDateTag(tracks[i])) {
             continue;
           }
-          if (this.wordDistribution == 'preserve' && iteration == 0) {
-            tracks[i].position = songCnt;
-            this.preservedTracks.push(tracks[i]);
-            this.hasPreservedTracks = true;
+          // bound to a position or song: registered once and never part of the random pool
+          if (this.wordDistribution == 'preserve') {
+            if (iteration == 0) {
+              tracks[i].position = songCnt;
+              this.preservedTracks.push(tracks[i]);
+              this.hasPreservedTracks = true;
+            }
             continue;
           }
-          else if (this.wordDistribution == 'link_next' && iteration == 0 && this.findLinkTarget(i, 1) != null) {
-            this.hasLinkedTracks = true;
-            this.tracksBefore[this.findLinkTarget(i, 1)!.id] = tracks[i];
+          else if (this.wordDistribution == 'link_next' && this.findLinkTarget(i, 1) != null) {
+            if (iteration == 0) {
+              this.hasLinkedTracks = true;
+              this.tracksBefore[this.findLinkTarget(i, 1)!.id] = tracks[i];
+            }
             continue;
           }
-          else if (this.wordDistribution == 'link_previous' && iteration == 0 && this.findLinkTarget(i, -1) != null) {
-            this.hasLinkedTracks = true;
-            this.tracksAfter[this.findLinkTarget(i, -1)!.id] = tracks[i];
+          else if (this.wordDistribution == 'link_previous' && this.findLinkTarget(i, -1) != null) {
+            if (iteration == 0) {
+              this.hasLinkedTracks = true;
+              this.tracksAfter[this.findLinkTarget(i, -1)!.id] = tracks[i];
+            }
             continue;
           }
         }
@@ -1371,7 +1379,10 @@ interface ShuffleOptions {
         if (trackNameLimit > 0) {
           tracks[i].normTitle = this.normalizeTitle(tracks[i].title);
           tracks[i].groupTags = tracks[i].tags.filter((tag: string) => tag.startsWith("="));
-          (tracks[i].groupTags as string[]).push(tracks[i].normTitle as string);
+          // only songs are compared by title - other tracks often share a generic one
+          if (tracks[i].type == SONG) {
+            (tracks[i].groupTags as string[]).push(tracks[i].normTitle as string);
+          }
         }
 
         this.assignTrackScore(tracks[i]);

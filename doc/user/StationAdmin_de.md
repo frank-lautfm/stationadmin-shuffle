@@ -33,7 +33,7 @@ Der Score setzt sich zusammen aus:
 - **Zufallsanteil:** Jeder Titel bekommt zunächst einen zufälligen Basiswert. Das sorgt dafür, dass die Playlist bei jedem Durchlauf anders klingt.
 - **Tag-Gewichtungen:** Titel mit bevorzugten Tags bekommen einen niedrigeren Score (werden häufiger gespielt), Titel mit unerwünschten Tags einen höheren (werden seltener gespielt). Titel mit einem Ausschluss-Tag (`-4` oder weniger) werden komplett ignoriert.
 - **Datums-Tags:** Titel, deren Datums-Tag nicht zum aktuellen Datum passt, werden ausgeschlossen.
-- **Wiederholungsstrafe:** Titel, die in den letzten Stunden bereits gespielt wurden, bekommen einen höheren Score – sie werden also nach hinten verdrängt. Wie lange dieser Schutz gilt, bestimmst du mit `avoidRepeat` (Standard: 2 Stunden). Mit `excludePreviousTracks` kannst du solche Titel auch komplett ausschließen.
+- **Wiederholungsstrafe:** Titel, die in den letzten Stunden bereits gespielt wurden, bekommen einen höheren Score – sie werden also nach hinten verdrängt. Wie lange dieser Schutz gilt, bestimmst du mit `avoidRepeat` (Standard: 2 Stunden). Mit `excludePreviousTracks` kannst du solche Songs auch komplett ausschließen (Moderationen werden weiterhin nur nach hinten verdrängt).
 
 Anschließend werden die Titel nach Künstlern gruppiert. Pro Künstler werden nur so viele Titel ausgewählt, wie in die gewünschte Sendedauer passen (`maxTracksPerArtist`). Das verhindert, dass ein einzelner Künstler die Playlist dominiert.
 
@@ -160,7 +160,7 @@ Titel mit einem Datums- oder Wochentags-Tag, der **nicht** dem aktuellen Datum/W
 
 ### Gruppen-Tags – Ähnliche Titel trennen
 
-Tags, die mit `=` beginnen (z. B. `=weihnachten`, `=ballade`), markieren Titel als „ähnlich". Mit der Einstellung `trackNameLimit` kannst du verhindern, dass zwei ähnliche Titel zu nah beieinander gespielt werden.
+Tags, die mit `=` beginnen (z. B. `=weihnachten`, `=ballade`), markieren Titel als „ähnlich". Gleiche Titelnamen werden nur bei Songs verglichen, `=`-Tags wirken auch bei Moderationen. Mit der Einstellung `trackNameLimit` kannst du verhindern, dass zwei ähnliche Titel zu nah beieinander gespielt werden.
 
 ---
 
@@ -172,7 +172,7 @@ Tags, die mit `=` beginnen (z. B. `=weihnachten`, `=ballade`), markieren Titel a
 |-------------|-----------------|---------|
 | `duration` | Wie lang die Playlist sein soll (in Sekunden, max. 18 Stunden = 64800) | 64800 |
 | `avoidRepeat` | Wie viele Stunden ein Titel nicht wiederholt werden soll | 2 |
-| `excludePreviousTracks` | Wenn aktiviert: Titel aus den letzten `avoidRepeat` Stunden werden komplett ausgeschlossen | aus |
+| `excludePreviousTracks` | Wenn aktiviert: Songs aus den letzten `avoidRepeat` Stunden werden komplett ausgeschlossen | aus |
 | `maxTracksPerArtist` | Wie viele Titel eines Künstlers pro Stunde maximal gespielt werden | automatisch |
 | `trackNameLimit` | Wie viele Titel zwischen zwei ähnlichen Titeln liegen müssen (0 = aus) | 0 |
 

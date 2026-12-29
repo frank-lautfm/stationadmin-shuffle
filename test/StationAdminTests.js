@@ -2229,3 +2229,62 @@ testWithMultipleSeeds('timeSelectionShortList - time selection with only a few t
 
     assert.deepStrictEqual(result.filter(t => t.tags.includes('Time')).map(t => t.title), ['21 Uhr', '22 Uhr']);
 });
+
+testWithMultipleSeeds('excludePreviousSongsOnly - recently played moderations are not excluded', (seed) => {
+    // few songs, so that everything which is not excluded gets played
+    const songs = makeTracks(19, 'song', 1000, 200);
+    const moderation = makeTracks(1, 'moderation', 3000, 20)[0];
+    const stats = [songs[0], moderation].map(t => ({
+        id: t.id, type: t.type, artist: null,
+        started_at: '2026-02-09T20:30:00+01:00', ends_at: '2026-02-09T20:33:00+01:00'
+    }));
+
+    const ids = executeShuffleFunction([...songs, moderation],
+        { duration: 3610, excludePreviousTracks: 1, avoidRepeat: 24, time: time }, stats, seed).map(t => t.id);
+
+    assert.ok(!ids.includes(songs[0].id), 'Recently played song must be excluded');
+    assert.ok(ids.includes(moderation.id), 'Recently played moderation must not be excluded');
+});
+
+testWithMultipleSeeds('noRepeatSongsOnly - moderations with the same title are all kept', (seed) => {
+    const moderations = makeTracks(3, 'moderation', 3000, 20).map(t => ({ ...t, title: 'Moderation' }));
+
+    const result = executeShuffleFunction([...makeTracks(40, 'song', 1000, 200), ...moderations],
+        { duration: 7200, trackNameLimit: 9999, time: time }, [], seed);
+
+    assert.strictEqual(result.filter(t => t.type === 'moderation').length, 3);
+});
+
+testWithMultipleSeeds('boundModerationsMultipleIterations - bound moderations never join the random pool', (seed) => {
+    for (const wordDistribution of ['preserve', 'link_next', 'link_previous']) {
+        const songs = makeTracks(100, 'song', 1000, 200);
+        const moderations = makeTracks(3, 'moderation', 3000, 20);
+        // the last two moderations belong to songs / positions behind the end of most playlists
+        const tracks = [...songs.slice(0, 5), moderations[0], ...songs.slice(5, 80), moderations[1],
+            ...songs.slice(80, 90), moderations[2], ...songs.slice(90)];
+
+        const result = executeShuffleFunction(tracks,
+            { duration: 14400, blockLength: 1, wordDistribution: wordDistribution, time: time }, [], seed);
+        const ids = result.map(t => t.id);
+
+        for (const moderation of moderations) {
+            const source = tracks.indexOf(tracks.find(t => t.id === moderation.id));
+            const positions = ids.flatMap((id, idx) => id === moderation.id ? [idx] : []);
+            if (wordDistribution === 'preserve') {
+                assert.ok(positions.length <= 1, 'Preserved moderation repeated');
+            }
+            // a linked moderation is repeated if its song is repeated
+            for (const idx of positions) {
+                if (wordDistribution === 'link_next') {
+                    assert.strictEqual(ids[idx + 1], tracks[source + 1].id, 'Linked moderation came loose');
+                } else if (wordDistribution === 'link_previous') {
+                    assert.strictEqual(ids[idx - 1], tracks[source - 1].id, 'Linked moderation came loose');
+                } else {
+                    const songsBefore = result.slice(0, idx).filter(t => t.type === 'song').length;
+                    const expected = tracks.slice(0, source).filter(t => t.type === 'song').length;
+                    assert.strictEqual(songsBefore, expected, 'Preserved moderation moved');
+                }
+            }
+        }
+    }
+});

@@ -131,7 +131,7 @@ Multiple date/weekday/holiday tags on one track: if any tag actively excludes th
 
 **Group Tags** — start with `=` (e.g., `=ballad`, `=christmas`)
 
-Used with `trackNameLimit` to prevent similar tracks from playing too close together. The normalized title is also added to `groupTags` automatically.
+Used with `trackNameLimit` to prevent similar tracks from playing too close together. For songs, the normalized title is also added to `groupTags` automatically; other track types are only compared by their `=` tags.
 
 **Pattern Tags** — any tag referenced in `opts.tagPattern`
 
@@ -155,7 +155,7 @@ Configuration object controlling all aspects of the shuffle algorithm.
 | `blockLength` | Number | `(duration/3600)+1` | Hours per iteration block |
 | `maxTracksPerArtist` | Number | `floor(duration/3600)` | Max tracks per artist per block |
 | `avoidRepeat` | Number | `2` | Hours within which a track is penalized for repeat play |
-| `excludePreviousTracks` | Number | `0` | If non-zero, completely exclude tracks played within `avoidRepeat` hours |
+| `excludePreviousTracks` | Number | `0` | If non-zero, completely exclude songs played within `avoidRepeat` hours (other track types are only penalized) |
 | `trackNameLimit` | Number | `0` | Sliding window size for similar-title deduplication (0 = disabled). Special value `9999` deduplicates during pool building. |
 | `debug` | Boolean | `false` | Enable `console.log` output for scheduling decisions |
 | `time` | String | *(current time)* | ISO 8601 timestamp — overrides `Date.now()` for deterministic testing |
@@ -464,7 +464,7 @@ Recent play history for the station, used to refine the playlist start time and 
 |---------|--------|
 | **Start time refinement** | The maximum `ends_at` across all stats entries becomes the playlist start time (instead of the default `executionTime + 2 min`) |
 | **Recent artist tracking** | The last 12 entries with a non-null artist are marked as recent; their artists start from segment 1 in pool building |
-| **Repeat avoidance** | Tracks played within `avoidRepeat` hours receive a score penalty (or are excluded if `excludePreviousTracks` is set) |
+| **Repeat avoidance** | Tracks played within `avoidRepeat` hours receive a score penalty (songs are excluded if `excludePreviousTracks` is set) |
 | **Jingle timing** | The most recent jingle's age (in minutes) is used to offset the first jingle in the new playlist |
 | **News timing** | The last news start time is recorded to enforce the 45-minute minimum gap |
 | **Track rule history** | `lastPlay` is updated for any bound track found in the stats |
@@ -534,7 +534,7 @@ Each track in the input array is classified:
 2. Tag weight adjustment: combined weight applied as a score multiplier
 3. Date tag exclusion: score set to `999999` if outside date range
 4. Moderation type bonus: score multiplied by `0.75` (preferred over songs)
-5. Recent play penalty: `+0` to `+500` based on time since last play; or score `999999` if `excludePreviousTracks` is set
+5. Recent play penalty: `+0` to `+500` based on time since last play; or score `999999` for songs if `excludePreviousTracks` is set
 
 Tracks with score > 10 000 are excluded from the pool.
 

@@ -128,7 +128,7 @@ Verhalten im Detail:
 - Bei Kopplung läuft der Beitrag nur, wenn der zugehörige Song ausgewählt wurde.
 - Zwischen gekoppeltem Beitrag und Song muss die Verbindung direkt sein. Stehen **zwei gültige Wortbeiträge hintereinander** oder liegt ein Jingle dazwischen, geht ein Beitrag verloren.
 - Datumstags gelten auch bei „nicht verschieben“ und bei Kopplung. Ein ausgeschlossener Beitrag unterbricht die Kopplung nicht: Mehrere Tagesvarianten können hintereinander vor bzw. hinter demselben Song stehen, solange nur eine gültig ist.
-- Reicht der Vorrat nicht für die ganze Sendung, tauchen Beiträge ab dem zweiten Durchlauf auch losgelöst von ihrer Position oder ihrem Song auf. Abhilfe: genügend Songs.
+- Beiträge bleiben auch bei mehreren Durchläufen an Position bzw. Song gebunden. Läuft ein Song ein zweites Mal, läuft sein gekoppelter Beitrag wieder mit.
 - Bei „zufällig verteilen“ gilt auch für Wortbeiträge die Begrenzung pro Artist. Haben alle Beiträge denselben Artist, z. B. den Sendernamen, laufen nur wenige davon.
 
 ### 4.3 Reiter „Werbetrigger“
@@ -233,7 +233,7 @@ Legt fest, welche Schreibweisen als derselbe Künstler gelten. Das ist die Grund
 | **Max. Titel pro Artist** | `maxTracksPerArtist`: n | Option fehlt; ein Titel pro Artist und Stunde Laufzeit |
 | **Blocklänge** … Stunden | `blockLength`: n | Option fehlt; ein Block für die ganze Sendung |
 | **Titel die vor dem Start der Playlist gelaufen sind vermeiden: Zeitraum** … Stunden | `avoidRepeat`: n | Option fehlt; das Script verwendet **2 Stunden** (0 schaltet also nicht ab) |
-| **ganz ausschließen** | `excludePreviousTracks`: 1 | Option fehlt; kürzlich gespielte Titel werden nur benachteiligt |
+| **ganz ausschließen** | `excludePreviousTracks`: 1 | Option fehlt; kürzlich gespielte Titel werden nur benachteiligt. Ausgeschlossen werden nur Songs, Wortbeiträge werden immer nur benachteiligt |
 | **Bevorzugte Titel** (Tabelle Tag / Gewichtung) | `tagWeights`: { Tag: Gewicht } | keine Gewichtung |
 | **Vermeide Wiederholungen gleichnamiger Titel innerhalb von** … **Titeln** | `trackNameLimit`: n | Option fehlt; keine Prüfung |
 | **Wiederholungen völlig ausschließen** | `trackNameLimit`: 9999 | – |
@@ -260,7 +260,7 @@ Hat ein Titel mehrere gewichtete Tags, zählen das höchste positive und das nie
 
 **Zeitraum vermeiden**: Ein vor Kurzem gelaufener Titel bekommt einen Aufschlag, der mit der Zeit von 500 auf 250 Punkte sinkt; der Zufallswert liegt zwischen 100 und 600. Er kann also noch gespielt werden, ist aber deutlich unwahrscheinlicher. Mit **ganz ausschließen** entfällt er. Reicht der Vorrat dann nicht für die Sendung, werden Titel trotzdem wiederholt. Wie weit der Zeitraum wirklich zurückreicht, hängt von der Historie ab, die der Server liefert; sinnvoll sind höchstens 24 Stunden.
 
-**Gleichnamige Titel**: Verglichen wird nur der Titelname, ohne Groß-/Kleinschreibung, Leer- und Sonderzeichen. Verschiedene Versionen desselben Songs gelten also nur dann als gleich, wenn der Titel übereinstimmt; „Hurt“ und „Hurt (Live)“ sind verschieden. Dafür gibt es Gleichsetzungstags (Kapitel 8.2). Mit einer Zahl ist die Regel weich, „völlig ausschließen“ wirkt schon bei der Auswahl.
+**Gleichnamige Titel**: Verglichen werden nur Songs, und zwar allein über den Titelname, ohne Groß-/Kleinschreibung, Leer- und Sonderzeichen. Verschiedene Versionen desselben Songs gelten also nur dann als gleich, wenn der Titel übereinstimmt; „Hurt“ und „Hurt (Live)“ sind verschieden. Dafür gibt es Gleichsetzungstags (Kapitel 8.2). Mit einer Zahl ist die Regel weich, „völlig ausschließen“ wirkt schon bei der Auswahl.
 
 ### 5.2 laut.fm-Nachrichten
 
@@ -1888,7 +1888,8 @@ interface ShuffleOptions {
       }
 
       if (track.id in this.lastPlays && this.lastPlays[track.id] < 60 * this.avoidRepeat) {
-        if (this.excludePreviousTracks) {
+        // only songs are excluded completely, other tracks are just penalized
+        if (this.excludePreviousTracks && track.type == SONG) {
           track.score = 999999;
         }
         else {
@@ -2056,23 +2057,30 @@ interface ShuffleOptions {
         }
         else if (tracks[i].type == MODERATION) {
           // preserved and linked moderations are not scored, so date tags must be checked here
-          if (iteration == 0 && this.wordDistribution != 'random' && this.isExcludedByDateTag(tracks[i])) {
+          if (this.wordDistribution != 'random' && this.isExcludedByDateTag(tracks[i])) {
             continue;
           }
-          if (this.wordDistribution == 'preserve' && iteration == 0) {
-            tracks[i].position = songCnt;
-            this.preservedTracks.push(tracks[i]);
-            this.hasPreservedTracks = true;
+          // bound to a position or song: registered once and never part of the random pool
+          if (this.wordDistribution == 'preserve') {
+            if (iteration == 0) {
+              tracks[i].position = songCnt;
+              this.preservedTracks.push(tracks[i]);
+              this.hasPreservedTracks = true;
+            }
             continue;
           }
-          else if (this.wordDistribution == 'link_next' && iteration == 0 && this.findLinkTarget(i, 1) != null) {
-            this.hasLinkedTracks = true;
-            this.tracksBefore[this.findLinkTarget(i, 1)!.id] = tracks[i];
+          else if (this.wordDistribution == 'link_next' && this.findLinkTarget(i, 1) != null) {
+            if (iteration == 0) {
+              this.hasLinkedTracks = true;
+              this.tracksBefore[this.findLinkTarget(i, 1)!.id] = tracks[i];
+            }
             continue;
           }
-          else if (this.wordDistribution == 'link_previous' && iteration == 0 && this.findLinkTarget(i, -1) != null) {
-            this.hasLinkedTracks = true;
-            this.tracksAfter[this.findLinkTarget(i, -1)!.id] = tracks[i];
+          else if (this.wordDistribution == 'link_previous' && this.findLinkTarget(i, -1) != null) {
+            if (iteration == 0) {
+              this.hasLinkedTracks = true;
+              this.tracksAfter[this.findLinkTarget(i, -1)!.id] = tracks[i];
+            }
             continue;
           }
         }
@@ -2084,7 +2092,10 @@ interface ShuffleOptions {
         if (trackNameLimit > 0) {
           tracks[i].normTitle = this.normalizeTitle(tracks[i].title);
           tracks[i].groupTags = tracks[i].tags.filter((tag: string) => tag.startsWith("="));
-          (tracks[i].groupTags as string[]).push(tracks[i].normTitle as string);
+          // only songs are compared by title - other tracks often share a generic one
+          if (tracks[i].type == SONG) {
+            (tracks[i].groupTags as string[]).push(tracks[i].normTitle as string);
+          }
         }
 
         this.assignTrackScore(tracks[i]);
