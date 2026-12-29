@@ -583,7 +583,7 @@
        log("schedule late selection at " + ts.toLocaleString() + ": " + rule.tracks.length + " candidates");
       } else {
        var selTracks = introTracks.slice();
-       var track = pickTrack(hours[i % 24]);
+       var track = pickTrack(hours[i] % 24);
        if (track == null || track == undefined) continue;
        log("schedule at " + ts.toLocaleString() + ": " + trackIdx + " of " + rule.tracks.length + " " + track.title);
        selTracks.push(track);

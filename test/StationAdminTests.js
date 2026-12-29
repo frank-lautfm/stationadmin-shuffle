@@ -2168,3 +2168,14 @@ testWithMultipleSeeds('newsBoundLateSelection - random songs of different artist
         assert.strictEqual(new Set(played.slice(0, 3).map(t => t.id)).size, 3, 'No early repetition for ' + tag);
     }
 });
+
+testWithMultipleSeeds('timeSelectionMidnight - hourly time announcements after midnight', (seed) => {
+    const announcements = makeTracks(24, 'moderation', 3000, 20, ['Time']).map((t, i) => ({ ...t, title: `${i} Uhr` }));
+    const result = executeShuffleFunction([...makeTracks(100, 'song', 1000, 200), ...announcements], {
+        duration: 14400, time: time,
+        scheduled: [{ tag: 'Time', selection: 'time', exclude: true, interval: 1, minute: 0 }]
+    }, [], seed);
+
+    const played = result.filter(t => t.tags.includes('Time')).map(t => t.title);
+    assert.deepStrictEqual(played, ['21 Uhr', '22 Uhr', '23 Uhr', '0 Uhr']);
+});

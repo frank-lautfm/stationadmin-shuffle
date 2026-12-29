@@ -410,8 +410,6 @@ Verhalten im Detail:
 - Die Einstellung **Tag** (Wochentag) richtet sich nach der Stunde der Nachrichten. Nachrichten ab :57 zählen schon zur folgenden Stunde, um Mitternacht also zum neuen Tag.
 - Das Jingle unter „und davor“ läuft direkt vor dem Track, „nach den Nachrichten“ also zwischen Nachrichten und Track.
 
-**Einschränkung bei „Track enthält Uhrzeit“ mit „regelmäßig“:** Läuft die Sendung über Mitternacht, wird ab 0 Uhr nichts mehr gespielt. Abhilfe: für die Stunden nach Mitternacht eigene Einträge mit fester Stunde anlegen.
-
 ### 7.3 Beispiel
 
 Definition: Name „Wetter“, spiele einen *Wortbeitrag* mit dem Tag *Wetter*, vom Shuffeln ausschließen, davor Jingle 4711, *zufälliger Track*. Zeitplan: *werktags*, *regelmäßig*, Minute 30, *stündlich*.
@@ -598,7 +596,7 @@ Grundeinstellungen → *Werbetrigger* aktivieren, Position 1 = 20, Position 2 = 
 Grundeinstellungen → *Gebundene Jingles*: Regel mit Track = Ident, Position „vor“, Typ „Künstler“, Name der Band, Abstand 60. Ident in die Playlist aufnehmen.
 
 **Zeitansage zur vollen Stunde**
-Ansagen als Wortbeitrag hochladen, Titel „0 Uhr“ bis „23 Uhr“, Tag `Zeitansage`. Programmelement: Wortbeitrag, Tag `Zeitansage`, Trackauswahl „Track enthält Uhrzeit (Stunde)“. Zeitplan: regelmäßig, Minute 0, stündlich. Bei Sendungen über Mitternacht die Nachtstunden einzeln einplanen. Den Hinweis geben, dass die Ansage einige Minuten nach der vollen Stunde laufen kann.
+Ansagen als Wortbeitrag hochladen, Titel „0 Uhr“ bis „23 Uhr“, Tag `Zeitansage`. Programmelement: Wortbeitrag, Tag `Zeitansage`, Trackauswahl „Track enthält Uhrzeit (Stunde)“. Zeitplan: regelmäßig, Minute 0, stündlich. Den Hinweis geben, dass die Ansage einige Minuten nach der vollen Stunde laufen kann.
 
 **Adventskalender**
 24 Beiträge mit `01.12.` bis `24.12.` im Titel, Tag `Kalender`. Programmelement mit Trackauswahl „Track enthält Datum“, feste Stunde.
