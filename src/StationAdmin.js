@@ -607,20 +607,22 @@
      if (tsNews.getMinutes() >= 57) tsNews.setTime(tsNews.getTime() + MIN * 3);
      if (!acceptsDay(tsNews.getDay())) continue;
      var hour = tsNews.getHours();
+     var track;
      if (useLateSelection) {
-      if (!("trackCandidates" in this.scheduledTracks[i])) {
-       this.scheduledTracks[i].trackCandidates = rule.tracks.slice();
+      track = {};
+      if (!("lateSelections" in this.scheduledTracks[i])) {
+       this.scheduledTracks[i].lateSelections = [];
       }
-      this.scheduledTracks[i].newsPosition = rule.hour == -3 ? "before" : "after";
+      this.scheduledTracks[i].lateSelections.push({ placeholder: track, candidates: rule.tracks.slice() });
      } else {
-      var track = pickTrack(hour);
+      track = pickTrack(hour);
       if (track == null || track == undefined) continue;
-      this.scheduledTracks[i].tracks = [...this.scheduledTracks[i].tracks];
-      if (rule.hour == -3) {
-       this.scheduledTracks[i].tracks.unshift(...introTracks, track);
-      } else {
-       this.scheduledTracks[i].tracks.push(...introTracks, track);
-      }
+     }
+     this.scheduledTracks[i].tracks = [...this.scheduledTracks[i].tracks];
+     if (rule.hour == -3) {
+      this.scheduledTracks[i].tracks.unshift(...introTracks, track);
+     } else {
+      this.scheduledTracks[i].tracks.push(...introTracks, track);
      }
     }
    }
@@ -645,6 +647,14 @@
     }
     scheduledElement.tracks.push(selectedTrack);
     log("Late selection: " + selectedTrack.title);
+   }
+   if ("lateSelections" in scheduledElement) {
+    for (var i = 0; i < scheduledElement.lateSelections.length; i++) {
+     var selection = scheduledElement.lateSelections[i];
+     var selected = selectFromScheduledCandidates(selection.candidates);
+     scheduledElement.tracks[scheduledElement.tracks.indexOf(selection.placeholder)] = selected;
+     log("Late selection: " + selected.title);
+    }
    }
   }
  }

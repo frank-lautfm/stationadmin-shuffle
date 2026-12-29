@@ -2142,3 +2142,29 @@ testWithMultipleSeeds('newsBoundIntro - intro jingle of a news bound rule', (see
         });
     }
 });
+
+testWithMultipleSeeds('newsBoundLateSelection - random songs of different artists bound to the news', (seed) => {
+    const before = makeTracks(3, 'song', 3000, 200, ['Before']).map((t, i) => ({ ...t, artist: 'B' + i }));
+    const after = makeTracks(3, 'song', 3100, 200, ['After']).map((t, i) => ({ ...t, artist: 'A' + i }));
+    const result = runNewsBound({ tag: 'Before', selection: 'random', hour: -3, introJingleId: 4000 },
+        [...before, ...after, ...makeTracks(1, 'jingle', 4000, 10)], seed, {
+            scheduled: [
+                { tag: 'Before', selection: 'random', exclude: true, hour: -3, minute: 0, introJingleId: 4000 },
+                { tag: 'After', selection: 'random', exclude: true, hour: -4, minute: 0 }
+            ]
+        });
+
+    const newsPositions = result.flatMap((t, i) => t.id === 1 ? [i] : []);
+    assert.strictEqual(newsPositions.length, 4, 'Four news blocks expected');
+    for (const i of newsPositions) {
+        assert.strictEqual(result[i - 2].id, 4000, 'Intro jingle before the song');
+        assert.ok(result[i - 1].tags.includes('Before'), 'Song before the news at ' + i);
+        assert.ok(result[i + 1].tags.includes('After'), 'Song after the news at ' + i);
+    }
+    // every candidate is used before one of them repeats
+    for (const tag of ['Before', 'After']) {
+        const played = result.filter(t => t.tags.includes(tag));
+        assert.strictEqual(played.length, 4);
+        assert.strictEqual(new Set(played.slice(0, 3).map(t => t.id)).size, 3, 'No early repetition for ' + tag);
+    }
+});

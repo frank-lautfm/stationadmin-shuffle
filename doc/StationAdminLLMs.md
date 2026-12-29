@@ -409,7 +409,6 @@ Verhalten im Detail:
 - Nachrichten müssen in der Playlist sein, sonst läuft nichts.
 - Die Einstellung **Tag** (Wochentag) richtet sich nach der Stunde der Nachrichten. Nachrichten ab :57 zählen schon zur folgenden Stunde, um Mitternacht also zum neuen Tag.
 - Das Jingle unter „und davor“ läuft direkt vor dem Track, „nach den Nachrichten“ also zwischen Nachrichten und Track.
-- **Songs verschiedener Künstler mit „zufälliger Track“ werden nicht gespielt.** Stattdessen „rotiere über Liste“ oder „wähle täglich einen anderen Track“ verwenden. Wortbeiträge und Jingles sind nicht betroffen.
 
 **Einschränkung bei „Track enthält Uhrzeit“ mit „regelmäßig“:** Läuft die Sendung über Mitternacht, wird ab 0 Uhr nichts mehr gespielt. Abhilfe: für die Stunden nach Mitternacht eigene Einträge mit fester Stunde anlegen.
 
@@ -634,7 +633,7 @@ Tag `Neu` vergeben und unter *Bevorzugte Titel* auf „viel häufiger“ setzen.
 | Werbetrigger um :15 und :45 statt an der gewünschten Position | Option „Werbetrigger … einfügen“ im Profil ausgeschaltet, Trigger aber in der Playlist |
 | Gebundenes Jingle läuft nicht | Jingle nicht in der Playlist; Mindestabstand der Regel oder Gruppe |
 | Gebundenes Jingle läuft bei allen Songs | Suchbegriff ohne lateinische Buchstaben oder Ziffern oder sehr kurz |
-| Programmelement läuft nicht | Tracks nicht in der Playlist; falscher Typ unter „Spiele einen“; Datumstag; Sendung läuft zur Zeit nicht; „regelmäßig + einmalig“ mit verstrichener Minute; Songs mit „zufälliger Track“ an Nachrichten gebunden |
+| Programmelement läuft nicht | Tracks nicht in der Playlist; falscher Typ unter „Spiele einen“; Datumstag; Sendung läuft zur Zeit nicht; „regelmäßig + einmalig“ mit verstrichener Minute |
 | Element-Tracks laufen auch im normalen Programm | „vom Shuffeln ausschließen“ nicht aktiv oder Tracktyp passt nicht |
 | `=`-Tag ohne Wirkung | „Vermeide Wiederholungen gleichnamiger Titel“ steht auf 0 |
 | Von einer Gruppe läuft nur noch ein Titel | „Wiederholungen völlig ausschließen“ mit breitem `=`-Tag |
