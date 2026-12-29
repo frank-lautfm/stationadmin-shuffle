@@ -2096,3 +2096,32 @@ testWithMultipleSeeds('trackRuleAlbum - jingle bound to an album', (seed) => {
     assert.strictEqual(result[idx - 1].id, jingle.id, 'Bound jingle must precede the album song');
     assert.strictEqual(result.filter(t => t.id === jingle.id).length, 1, 'Jingle only for the album song');
 });
+
+// Runs a show from Monday 20:57 to Tuesday 1:00 with news and a scheduled rule bound to the news
+function runNewsBound(rule, extraTracks, seed, opts = {}) {
+    const news = { id: 1, title: 'News', artist: 'laut.fm', type: 'news', duration: 165, tags: [] };
+    const tracks = [news, ...makeTracks(100, 'song', 1000, 200), ...extraTracks];
+    return executeShuffleFunction(tracks,
+        { duration: 14400, time: time, scheduled: [{ exclude: true, minute: 0, ...rule }], ...opts }, [], seed);
+}
+
+// Local hours (rounded to the full hour) at which the tracks matching the filter are played
+function playedHours(result, filter) {
+    let t = Date.parse(time) + 120000;
+    const hours = [];
+    for (const track of result) {
+        if (filter(track)) hours.push(new Date(t + 10 * 60000).getHours());
+        t += track.duration * 1000;
+    }
+    return hours;
+}
+
+testWithMultipleSeeds('newsBoundWeekday - day of a news bound rule is respected', (seed) => {
+    const run = (day) => playedHours(
+        runNewsBound({ tag: 'Info', selection: 'index', index: 1, hour: -3, day: day },
+            makeTracks(1, 'moderation', 3000, 30, ['Info']), seed),
+        t => t.id === 3000);
+
+    assert.deepStrictEqual(run(1), [21, 22, 23], 'Monday rule must not run after midnight');
+    assert.deepStrictEqual(run(2), [0], 'Tuesday rule must only run from midnight on');
+});

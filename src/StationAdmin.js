@@ -459,6 +459,11 @@
    var trackIdxInc = 1;
    var boundToNews = false;
    var useLateSelection = false;
+   var acceptsDay = (day) =>
+    dayFilter == -1 ||
+    dayFilter == day ||
+    (dayFilter == -2 && day > 0 && day < 6) ||
+    (dayFilter == -3 && (day == 0 || day == 6));
    var dateMatches = [];
    var timeMatches = [];
    var pickTrack = (hour) => {
@@ -552,12 +557,7 @@
     ts.setTime(hours[i] % 24 >= startHour ? startTime : startTime + HOUR * 24);
     ts.setHours(hours[i] % 24);
     ts.setSeconds(0);
-    var acceptDay =
-     dayFilter == -1 ||
-     dayFilter == ts.getDay() ||
-     (dayFilter == -2 && ts.getDay() > 0 && ts.getDay() < 6) ||
-     (dayFilter == -3 && (ts.getDay() == 0 || ts.getDay() == 6));
-    if (!acceptDay) continue;
+    if (!acceptsDay(ts.getDay())) continue;
     for (var j = 0; j < minutes.length; j++) {
      ts.setMinutes(minutes[j]);
      if (ts.getTime() > executionTime && ts.getTime() < startTime + duration * 1000) {
@@ -611,7 +611,9 @@
     for (var i = 0; i < this.scheduledTracks.length; i++) {
      if (this.scheduledTracks[i].type != NEWS) continue;
      var tsNews = new Date(this.scheduledTracks[i].minTime);
-     var hour = tsNews.getMinutes() < 57 ? tsNews.getHours() : (tsNews.getHours() + 1) % 24;
+     if (tsNews.getMinutes() >= 57) tsNews.setTime(tsNews.getTime() + MIN * 3);
+     if (!acceptsDay(tsNews.getDay())) continue;
+     var hour = tsNews.getHours();
      if (useLateSelection) {
       if (!("trackCandidates" in this.scheduledTracks[i])) {
        this.scheduledTracks[i].trackCandidates = rule.tracks.slice();
