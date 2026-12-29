@@ -1511,7 +1511,8 @@ interface ShuffleOptions {
               log("schedule at " + ts.toLocaleString() + ": " + trackIdx + " of " + rule.tracks!.length + " " + track.title);
               selTracks.push(track);
               this.lastStartedAt[track.id] = ts.getTime();
-              trackIdx = (trackIdx + trackIdxInc) % rule.tracks!.length;
+              // negative indexes mark date / time pools and must not be changed
+              if (trackIdxInc > 0) trackIdx = (trackIdx + trackIdxInc) % rule.tracks!.length;
               scheduledElement.tracks = selTracks;
               if (track.type == SONG) {
                 scheduledElement.preBlockArtist = 'artistNormalized' in track
@@ -1544,6 +1545,8 @@ interface ShuffleOptions {
           } else {
             track = pickTrack(hour);
             if (track == null || track == undefined) continue;
+            // the next news block gets the next track ('random' and 'rotate' only)
+            if (trackIdxInc > 0) trackIdx = (trackIdx + trackIdxInc) % rule.tracks!.length;
           }
           // copy - all news blocks initially share the same array
           this.scheduledTracks[i].tracks = [...this.scheduledTracks[i].tracks!];
