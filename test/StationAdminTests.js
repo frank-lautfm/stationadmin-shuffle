@@ -2068,3 +2068,14 @@ testWithMultipleSeeds('adTriggerMove - a colliding ad trigger is moved, not drop
         if (t.id === 0) assert.notStrictEqual(moved[i - 1].type, 'jingle', 'Ad trigger directly after a jingle at ' + i);
     });
 });
+
+testWithMultipleSeeds('preserveAllJingles - playlist starting with a jingle', (seed) => {
+    const songs = makeTracks(40, 'song', 1000, 200);
+    const [opener, second] = makeTracks(2, 'jingle', 2000, 10);
+    const tracks = [opener, ...songs.slice(0, 3), second, ...songs.slice(3)];
+
+    const result = executeShuffleFunction(tracks, { duration: 3600, preserveAllJingles: 1, time: time }, [], seed);
+
+    assert.strictEqual(result[0].id, opener.id, 'Jingle before the first song must open the show');
+    assert.strictEqual(result[4].id, second.id, 'Jingle after the third song must keep its position');
+});

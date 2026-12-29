@@ -1929,10 +1929,22 @@ interface ShuffleOptions {
     return { tracksAdded: tracksAdded, skipJingle: skipJingle };
   }
 
+  // Helper: insert preserved jingles / moderation tracks that are due at the current song count
+  function insertPreservedTracks(playlist : Track[]): void {
+    while (trackPool.preservedTracks.length > 0 && trackPool.preservedTracks[0].position == numberOfSongs) {
+      var preserved = trackPool.preservedTracks.shift()!;
+      playlist.push(preserved);
+      time += preserved.duration * 1000;
+    }
+  }
+
   // Helper: add a track (with its bound tracks and linked moderation tracks) to the playlist.
   // Returns the total duration (ms) of all tracks inserted.
   function addTrackToPlaylist(playlist : Track[], song: Track): number {
     var added = 0;
+
+    // preserved tracks located before the first song
+    insertPreservedTracks(playlist);
 
     // Handle bound track rules (before)
     if (trackRulesEnabled && song.type == SONG) {
@@ -1970,13 +1982,7 @@ interface ShuffleOptions {
     // Update active selection state
     updateSelectionState(song);
 
-    if(trackPool.hasPreservedTracks) {
-      while(trackPool.preservedTracks.length > 0 && trackPool.preservedTracks[0].position == numberOfSongs) {
-        playlist.push(trackPool.preservedTracks[0]);
-        time += trackPool.preservedTracks[0].duration;
-        trackPool.preservedTracks.shift();
-      }
-    }
+    insertPreservedTracks(playlist);
 
     // Handle bound track rules (after)
     if (trackRulesEnabled && 'boundTo' in song && song.boundTo!.length > 0) {

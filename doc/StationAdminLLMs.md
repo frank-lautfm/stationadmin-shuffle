@@ -113,7 +113,6 @@ Verhalten im Detail:
 - Der Abstand zählt über das Ende der vorigen Sendung hinweg, sofern das letzte Jingle in der Historie steht.
 - Steht direkt vor der geplanten Stelle schon ein Jingle, wartet das reguläre Jingle auf den nächsten Titelwechsel. Ist es dann mehr als rund 6 Minuten überfällig, entfällt es.
 - Jingles, die mit Nachrichten verbunden sind, zählen mit: Danach beginnt der Abstand neu.
-- **Vorsicht bei „Jingles generell nicht verschieben“:** Beginnt die Playlist mit einem Jingle (vor dem ersten Song), werden dadurch auch alle folgenden Jingles nicht gespielt. Abhilfe: Die Playlist muss mit einem Song beginnen.
 
 ### 4.2 Reiter „Allgemein“: Wortbeiträge
 
@@ -627,7 +626,7 @@ Tag `Neu` vergeben und unter *Bevorzugte Titel* auf „viel häufiger“ setzen.
 | Titel wiederholen sich in einer Sendung | Vorrat zu klein oder Blocklänge sehr kurz |
 | Zu wenige Titel eines Artists | Normal: höchstens einer pro Stunde Sendezeit |
 | Artist läuft zu dicht hintereinander | Schreibweisen über *Normalisierung* gleichsetzen; zu wenige verschiedene Artists |
-| Keine Jingles | keine Jingles in der Playlist; alle gebunden oder „und davor“; „Jingles generell nicht verschieben“ und die Playlist beginnt mit einem Jingle |
+| Keine Jingles | keine Jingles in der Playlist; alle gebunden oder „und davor“ |
 | Jingle-Abstand wird nicht eingehalten | Tag-Pattern enthält Jingles; Kollision mit anderen Jingles oder Nachrichten |
 | Opener läuft jede Stunde vor den Nachrichten | Nachrichten-Track steht direkt hinter dem Opener (Kapitel 5.2) |
 | Opener fehlt | Jingle steht nicht an erster Stelle; Option aus; Tag-Pattern enthält Jingles; Sendung beginnt mit Nachrichten |

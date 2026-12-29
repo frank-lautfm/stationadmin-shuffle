@@ -1627,8 +1627,16 @@
   }
   return { tracksAdded: tracksAdded, skipJingle: skipJingle };
  }
+ function insertPreservedTracks(playlist) {
+  while (trackPool.preservedTracks.length > 0 && trackPool.preservedTracks[0].position == numberOfSongs) {
+   var preserved = trackPool.preservedTracks.shift();
+   playlist.push(preserved);
+   time += preserved.duration * 1000;
+  }
+ }
  function addTrackToPlaylist(playlist, song) {
   var added = 0;
+  insertPreservedTracks(playlist);
   if (trackRulesEnabled && song.type == SONG) {
    var lastTrack = playlistTracks.length > 0 ? playlist[playlist.length - 1] : null;
    var boundResult = trackRuleEngine.getBoundTracksForSong(song, time, lastTrack, null);
@@ -1656,13 +1664,7 @@
    numberOfSongs++;
   }
   updateSelectionState(song);
-  if (trackPool.hasPreservedTracks) {
-   while (trackPool.preservedTracks.length > 0 && trackPool.preservedTracks[0].position == numberOfSongs) {
-    playlist.push(trackPool.preservedTracks[0]);
-    time += trackPool.preservedTracks[0].duration;
-    trackPool.preservedTracks.shift();
-   }
-  }
+  insertPreservedTracks(playlist);
   if (trackRulesEnabled && "boundTo" in song && song.boundTo.length > 0) {
    var lastTrack2 = song;
    var boundResult2 = trackRuleEngine.getBoundTracksForSong(song, time, lastTrack2, null);
