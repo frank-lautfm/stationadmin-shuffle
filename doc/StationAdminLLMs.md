@@ -126,8 +126,8 @@ Verhalten im Detail:
 Verhalten im Detail:
 
 - Bei Kopplung läuft der Beitrag nur, wenn der zugehörige Song ausgewählt wurde.
-- Zwischen gekoppeltem Beitrag und Song muss die Verbindung direkt sein. Stehen **zwei Wortbeiträge hintereinander** oder liegt ein Jingle dazwischen, geht ein Beitrag verloren.
-- Bei „nicht verschieben“ und bei Kopplung werden **Datumstags auf Wortbeiträgen nicht beachtet**. Für datumsabhängige Beiträge „zufällig verteilen“ oder ein Programmelement verwenden.
+- Zwischen gekoppeltem Beitrag und Song muss die Verbindung direkt sein. Stehen **zwei gültige Wortbeiträge hintereinander** oder liegt ein Jingle dazwischen, geht ein Beitrag verloren.
+- Datumstags gelten auch bei „nicht verschieben“ und bei Kopplung. Ein ausgeschlossener Beitrag unterbricht die Kopplung nicht: Mehrere Tagesvarianten können hintereinander vor bzw. hinter demselben Song stehen, solange nur eine gültig ist.
 - Reicht der Vorrat nicht für die ganze Sendung, tauchen Beiträge ab dem zweiten Durchlauf auch losgelöst von ihrer Position oder ihrem Song auf. Abhilfe: genügend Songs.
 - Bei „zufällig verteilen“ gilt auch für Wortbeiträge die Begrenzung pro Artist. Haben alle Beiträge denselben Artist, z. B. den Sendernamen, laufen nur wenige davon.
 
@@ -510,7 +510,7 @@ Für Tags, die nicht zeitlich gemeint sind, kein `@` am Anfang verwenden. Ein ni
 | Song | ausgeschlossen, wenn das Datum nicht passt |
 | Jingle | ausgeschlossen, auch als Opener und im Nachrichtenblock |
 | Wortbeitrag bei „zufällig verteilen“ | ausgeschlossen |
-| Wortbeitrag bei „nicht verschieben“ oder Kopplung | **keine Wirkung** |
+| Wortbeitrag bei „nicht verschieben“ oder Kopplung | ausgeschlossen |
 | gebundenes Jingle | Regel ruht |
 | Track eines Programmelements | steht nicht zur Auswahl |
 | Jingle „und davor“ | wird weggelassen, der Track selbst läuft |

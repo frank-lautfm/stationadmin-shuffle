@@ -849,6 +849,13 @@
    }
    return dateTagState == -1;
   }
+  findLinkTarget(idx, step) {
+   var i = idx + step;
+   while (i >= 0 && i < tracks.length && tracks[i].type == MODERATION && this.isExcludedByDateTag(tracks[i])) {
+    i += step;
+   }
+   return i >= 0 && i < tracks.length ? tracks[i] : null;
+  }
   checkRuleTrack(track, trackIdx) {
    if (!schedulingRulesEnabled) return false;
    var skip = false;
@@ -1066,18 +1073,21 @@
      }
      continue;
     } else if (tracks[i].type == MODERATION) {
+     if (iteration == 0 && this.wordDistribution != "random" && this.isExcludedByDateTag(tracks[i])) {
+      continue;
+     }
      if (this.wordDistribution == "preserve" && iteration == 0) {
       tracks[i].position = songCnt;
       this.preservedTracks.push(tracks[i]);
       this.hasPreservedTracks = true;
       continue;
-     } else if (this.wordDistribution == "link_next" && i < tracks.length - 1 && iteration == 0) {
+     } else if (this.wordDistribution == "link_next" && iteration == 0 && this.findLinkTarget(i, 1) != null) {
       this.hasLinkedTracks = true;
-      this.tracksBefore[tracks[i + 1].id] = tracks[i];
+      this.tracksBefore[this.findLinkTarget(i, 1).id] = tracks[i];
       continue;
-     } else if (this.wordDistribution == "link_previous" && i > 0 && iteration == 0) {
+     } else if (this.wordDistribution == "link_previous" && iteration == 0 && this.findLinkTarget(i, -1) != null) {
       this.hasLinkedTracks = true;
-      this.tracksAfter[tracks[i - 1].id] = tracks[i];
+      this.tracksAfter[this.findLinkTarget(i, -1).id] = tracks[i];
       continue;
      }
     }

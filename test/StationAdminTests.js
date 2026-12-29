@@ -2179,3 +2179,31 @@ testWithMultipleSeeds('timeSelectionMidnight - hourly time announcements after m
     const played = result.filter(t => t.tags.includes('Time')).map(t => t.title);
     assert.deepStrictEqual(played, ['21 Uhr', '22 Uhr', '23 Uhr', '0 Uhr']);
 });
+
+// time is a Monday: '@Montag' tracks are valid, '@Dienstag' tracks are not
+testWithMultipleSeeds('spokenDateTags - date tags apply to preserved and linked moderations', (seed) => {
+    for (const wordDistribution of ['preserve', 'link_next', 'link_previous']) {
+        const songs = makeTracks(20, 'song', 1000, 200);
+        const [mo1, mo2] = makeTracks(2, 'moderation', 3000, 30, ['@Montag']);
+        const [di1, di2] = makeTracks(2, 'moderation', 3100, 30, ['@Dienstag']);
+        // the excluded variants are placed between the valid ones and their songs
+        const tracks = wordDistribution == 'link_previous'
+            ? [songs[0], di1, mo1, ...songs.slice(1, 5), mo2, di2, ...songs.slice(5)]
+            : [songs[0], mo1, di1, ...songs.slice(1, 5), di2, mo2, ...songs.slice(5)];
+
+        // exactly the length of all songs, so that every linked song is played
+        const result = executeShuffleFunction(tracks, { duration: 4000, wordDistribution: wordDistribution, time: time }, [], seed);
+        const ids = result.map(t => t.id);
+
+        assert.ok(!ids.includes(di1.id) && !ids.includes(di2.id), wordDistribution + ': excluded moderations played');
+        assert.ok(ids.includes(mo1.id) && ids.includes(mo2.id), wordDistribution + ': valid moderations missing ' + ids);
+        if (wordDistribution == 'link_next') {
+            assert.strictEqual(ids[ids.indexOf(mo1.id) + 1], songs[1].id);
+            assert.strictEqual(ids[ids.indexOf(mo2.id) + 1], songs[5].id);
+        }
+        if (wordDistribution == 'link_previous') {
+            assert.strictEqual(ids[ids.indexOf(mo1.id) - 1], songs[0].id);
+            assert.strictEqual(ids[ids.indexOf(mo2.id) - 1], songs[4].id);
+        }
+    }
+});
