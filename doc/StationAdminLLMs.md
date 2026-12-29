@@ -404,7 +404,7 @@ Verhalten im Detail:
 - **zufällig**: einmal pro Sendung zu einer zufälligen Zeit.
 - Neben einem Programmelement kann ein reguläres Jingle stehen; meist weicht das reguläre Jingle aus.
 
-**Einschränkungen bei „vor / nach den Nachrichten“:**
+**Besonderheiten bei „vor / nach den Nachrichten“:**
 
 - Nachrichten müssen in der Playlist sein, sonst läuft nichts.
 - Die Einstellung **Tag** (Wochentag) richtet sich nach der Stunde der Nachrichten. Nachrichten ab :57 zählen schon zur folgenden Stunde, um Mitternacht also zum neuen Tag.
