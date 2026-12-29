@@ -2,7 +2,7 @@
 
 Dieses Dokument richtet sich an KI-Assistenten (ChatGPT, Gemini, Claude usw.), die Betreibern von laut.fm-Stationen bei der Konfiguration des Verfahrens **„Station Admin - Shuffle“** helfen. Es beschreibt, was der Benutzer in der Oberfläche von Station Admin einstellt, wie daraus die Script-Optionen (`shuffleOpts`) entstehen und was das Script damit macht. Das vollständige Script steht im Anhang.
 
-- Script-Version: StationAdmin v4.5.0 (21.11.2026)
+- Script-Version: StationAdmin v4.6.0 (29.12.2026)
 - Station Admin: Version 5.8.0
 
 **Inhalt**
@@ -708,11 +708,11 @@ In der Playlist müssen dafür stehen: der Opener an erster Stelle, dahinter Son
 
 ## 13. Anhang: Script-Quelltext
 
-Maßgeblich bei Detailfragen. `StationAdmin.ts`, v4.5.0:
+Maßgeblich bei Detailfragen. `StationAdmin.ts`, v4.6.0:
 
 ```typescript
-// StationAdmin v4.5.0
-// 21.11.2026
+// StationAdmin v4.6.0
+// 29.12.2026
 
 // Type definitions
 
@@ -758,7 +758,7 @@ interface TagWeight {
 interface TrackRule {
   active?: boolean;
   filter: string;
-  filterType: 'tag' | 'artist' | 'title' | 'artist_title';
+  filterType: 'tag' | 'artist' | 'title' | 'artist_title' | 'album';
   groupName: string;
   minDistance: number;
   trackId: number;
@@ -808,7 +808,8 @@ interface ScheduledElement {
   maxTime: number;
   jingleCollision: string;
   type: string;
-  newsPosition?: string;
+  // news blocks: songs to be selected during assembly, each replacing its placeholder in tracks
+  lateSelections?: Array<{ placeholder: Track; candidates: Track[] }>;
   preBlockArtist?: string;
 }
 
@@ -955,6 +956,8 @@ interface ShuffleOptions {
           return this.normalizeTerm(track.artist).includes(rule.term!);
         case 'title':
           return this.normalizeTerm(track.title).includes(rule.term!);
+        case 'album':
+          return this.normalizeTerm(track.album).includes(rule.term!);
         case 'artist_title':
           return this.normalizeTerm((track.artist) + " " + (track.title)).includes(rule.term!);
         default:
@@ -1376,6 +1379,13 @@ interface ShuffleOptions {
       var trackIdxInc = 1;
       var boundToNews = false;
       var useLateSelection = false;
+      var acceptsDay = (day: number): boolean => dayFilter == -1 || dayFilter == day ||
+        (dayFilter == -2 && day > 0 && day < 6) ||
+        (dayFilter == -3 && (day == 0 || day == 6));
+      var introTracks: Track[] = [];
+      if ('introJingleId' in rule && rule.introJingleId! in this.trackRuleEngine.boundTracks && 'type' in this.trackRuleEngine.boundTracks[rule.introJingleId!]) {
+        introTracks.push(this.trackRuleEngine.boundTracks[rule.introJingleId!]);
+      }
       var dateMatches: Track[] = [];
       var timeMatches: Track[][] = [];
       var pickTrack = (hour: number): Track | null => {
@@ -1476,10 +1486,7 @@ interface ShuffleOptions {
         ts.setTime((hours[i] % 24) >= startHour ? startTime : startTime + HOUR * 24);
         ts.setHours(hours[i] % 24);
         ts.setSeconds(0);
-        var acceptDay = dayFilter == -1 || dayFilter == ts.getDay() ||
-          (dayFilter == -2 && ts.getDay() > 0 && ts.getDay() < 6) ||
-          (dayFilter == -3 && (ts.getDay() == 0 || ts.getDay() == 6));
-        if (!acceptDay) continue;
+        if (!acceptsDay(ts.getDay())) continue;
 
         for (var j = 0; j < minutes.length; j++) {
           ts.setMinutes(minutes[j]);
@@ -1492,21 +1499,14 @@ interface ShuffleOptions {
             } as ScheduledElement;
 
             if (useLateSelection) {
-              var candidates: Track[] = [];
-              if ('introJingleId' in rule && rule.introJingleId! in this.trackRuleEngine.boundTracks && 'type' in this.trackRuleEngine.boundTracks[rule.introJingleId!]) {
-                candidates.push(this.trackRuleEngine.boundTracks[rule.introJingleId!]);
-              }
               scheduledElement.trackCandidates = rule.tracks!.slice();
-              if (candidates.length > 0) {
-                scheduledElement.introTracks = candidates;
+              if (introTracks.length > 0) {
+                scheduledElement.introTracks = introTracks;
               }
               log("schedule late selection at " + ts.toLocaleString() + ": " + rule.tracks!.length + " candidates");
             } else {
-              var selTracks: Track[] = [];
-              if ('introJingleId' in rule && rule.introJingleId! in this.trackRuleEngine.boundTracks && 'type' in this.trackRuleEngine.boundTracks[rule.introJingleId!]) {
-                selTracks.push(this.trackRuleEngine.boundTracks[rule.introJingleId!]);
-              }
-              var track = pickTrack(hours[i % 24]);
+              var selTracks: Track[] = introTracks.slice();
+              var track = pickTrack(hours[i] % 24);
               if (track == null || track == undefined) continue;
               log("schedule at " + ts.toLocaleString() + ": " + trackIdx + " of " + rule.tracks!.length + " " + track.title);
               selTracks.push(track);
@@ -1529,23 +1529,29 @@ interface ShuffleOptions {
         for (var i = 0; i < this.scheduledTracks.length; i++) {
           if (this.scheduledTracks[i].type != NEWS) continue;
           var tsNews = new Date(this.scheduledTracks[i].minTime);
-          var hour = tsNews.getMinutes() < 57 ? tsNews.getHours() : (tsNews.getHours() + 1) % 24;
+          // news starting shortly before the full hour belong to the next hour (and possibly the next day)
+          if (tsNews.getMinutes() >= 57) tsNews.setTime(tsNews.getTime() + MIN * 3);
+          if (!acceptsDay(tsNews.getDay())) continue;
+          var hour = tsNews.getHours();
 
+          var track: Track | null;
           if (useLateSelection) {
-            if (!('trackCandidates' in this.scheduledTracks[i])) {
-              this.scheduledTracks[i].trackCandidates = rule.tracks!.slice();
+            track = {} as Track;
+            if (!('lateSelections' in this.scheduledTracks[i])) {
+              this.scheduledTracks[i].lateSelections = [];
             }
-            this.scheduledTracks[i].newsPosition = rule.hour == -3 ? 'before' : 'after';
+            this.scheduledTracks[i].lateSelections!.push({ placeholder: track, candidates: rule.tracks!.slice() });
           } else {
-            var track = pickTrack(hour);
+            track = pickTrack(hour);
             if (track == null || track == undefined) continue;
-            this.scheduledTracks[i].tracks = [...this.scheduledTracks[i].tracks!];
-            if (rule.hour == -3) {
-              this.scheduledTracks[i].tracks!.unshift(track);
-            }
-            else {
-              this.scheduledTracks[i].tracks!.push(track);
-            }
+          }
+          // copy - all news blocks initially share the same array
+          this.scheduledTracks[i].tracks = [...this.scheduledTracks[i].tracks!];
+          if (rule.hour == -3) {
+            this.scheduledTracks[i].tracks!.unshift(...introTracks, track);
+          }
+          else {
+            this.scheduledTracks[i].tracks!.push(...introTracks, track);
           }
         }
       }
@@ -1569,6 +1575,14 @@ interface ShuffleOptions {
         }
         scheduledElement.tracks.push(selectedTrack);
         log("Late selection: " + selectedTrack.title);
+      }
+      if ('lateSelections' in scheduledElement) {
+        for (var i = 0; i < scheduledElement.lateSelections!.length; i++) {
+          var selection = scheduledElement.lateSelections![i];
+          var selected = selectFromScheduledCandidates(selection.candidates);
+          scheduledElement.tracks![scheduledElement.tracks!.indexOf(selection.placeholder)] = selected;
+          log("Late selection: " + selected.title);
+        }
       }
     }
   }
@@ -1773,6 +1787,15 @@ interface ShuffleOptions {
         }
       }
       return dateTagState == -1;
+    }
+
+    // The track a moderation is linked to: its neighbour, ignoring date-excluded moderations in between
+    findLinkTarget(idx: number, step: number): Track | null {
+      var i = idx + step;
+      while (i >= 0 && i < tracks.length && tracks[i].type == MODERATION && this.isExcludedByDateTag(tracks[i])) {
+        i += step;
+      }
+      return i >= 0 && i < tracks.length ? tracks[i] : null;
     }
 
     /**
@@ -2029,20 +2052,24 @@ interface ShuffleOptions {
           continue;
         }
         else if (tracks[i].type == MODERATION) {
+          // preserved and linked moderations are not scored, so date tags must be checked here
+          if (iteration == 0 && this.wordDistribution != 'random' && this.isExcludedByDateTag(tracks[i])) {
+            continue;
+          }
           if (this.wordDistribution == 'preserve' && iteration == 0) {
             tracks[i].position = songCnt;
             this.preservedTracks.push(tracks[i]);
             this.hasPreservedTracks = true;
             continue;
           }
-          else if (this.wordDistribution == 'link_next' && i < tracks.length - 1 && iteration == 0) {
+          else if (this.wordDistribution == 'link_next' && iteration == 0 && this.findLinkTarget(i, 1) != null) {
             this.hasLinkedTracks = true;
-            this.tracksBefore[tracks[i + 1].id] = tracks[i];
+            this.tracksBefore[this.findLinkTarget(i, 1)!.id] = tracks[i];
             continue;
           }
-          else if (this.wordDistribution == 'link_previous' && i > 0 && iteration == 0) {
+          else if (this.wordDistribution == 'link_previous' && iteration == 0 && this.findLinkTarget(i, -1) != null) {
             this.hasLinkedTracks = true;
-            this.tracksAfter[tracks[i - 1].id] = tracks[i];
+            this.tracksAfter[this.findLinkTarget(i, -1)!.id] = tracks[i];
             continue;
           }
         }
@@ -2592,7 +2619,6 @@ interface ShuffleOptions {
     var skipJingle = false;
     var addScheduled = true;
     var tracksAdded = false;
-    var skipSchduled = false;
     while (nextScheduled != null && time >= nextScheduled.minTime && addScheduled) {
       addScheduled = true;
 
@@ -2601,7 +2627,6 @@ interface ShuffleOptions {
         if (lastIsJingle || nextIsJingle) {
           if (nextScheduled.jingleCollision == 'move') {
             if (moveCnt < 2) {
-              skipSchduled = true;
               addScheduled = false;
               moveCnt++;
             }
@@ -2635,7 +2660,8 @@ interface ShuffleOptions {
           tracksAdded = true;
         nextScheduled = sIdx < scheduler.scheduledTracks.length ? scheduler.scheduledTracks[sIdx++] : null;
         moveCnt = 0;
-      } else if (time > nextScheduled.maxTime || skipSchduled) {
+      } else if (time > nextScheduled.maxTime && nextScheduled.jingleCollision != 'move') {
+        // elements to be moved stay in the queue and are inserted after a later track
         nextScheduled = sIdx < scheduler.scheduledTracks.length ? scheduler.scheduledTracks[sIdx++] : null;
         moveCnt = 0;
       }
@@ -2643,10 +2669,22 @@ interface ShuffleOptions {
     return { tracksAdded: tracksAdded, skipJingle: skipJingle };
   }
 
+  // Helper: insert preserved jingles / moderation tracks that are due at the current song count
+  function insertPreservedTracks(playlist : Track[]): void {
+    while (trackPool.preservedTracks.length > 0 && trackPool.preservedTracks[0].position == numberOfSongs) {
+      var preserved = trackPool.preservedTracks.shift()!;
+      playlist.push(preserved);
+      time += preserved.duration * 1000;
+    }
+  }
+
   // Helper: add a track (with its bound tracks and linked moderation tracks) to the playlist.
   // Returns the total duration (ms) of all tracks inserted.
   function addTrackToPlaylist(playlist : Track[], song: Track): number {
     var added = 0;
+
+    // preserved tracks located before the first song
+    insertPreservedTracks(playlist);
 
     // Handle bound track rules (before)
     if (trackRulesEnabled && song.type == SONG) {
@@ -2684,13 +2722,7 @@ interface ShuffleOptions {
     // Update active selection state
     updateSelectionState(song);
 
-    if(trackPool.hasPreservedTracks) {
-      while(trackPool.preservedTracks.length > 0 && trackPool.preservedTracks[0].position == numberOfSongs) {
-        playlist.push(trackPool.preservedTracks[0]);
-        time += trackPool.preservedTracks[0].duration;
-        trackPool.preservedTracks.shift();
-      }
-    }
+    insertPreservedTracks(playlist);
 
     // Handle bound track rules (after)
     if (trackRulesEnabled && 'boundTo' in song && song.boundTo!.length > 0) {
