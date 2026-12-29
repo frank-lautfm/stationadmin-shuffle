@@ -1,5 +1,5 @@
-// StationAdmin v4.5.1
-// 28.12.2026
+// StationAdmin v4.6.0
+// 29.12.2026
 
 (function (tracks, opts, trackStats) {
  const SONG = "song";
