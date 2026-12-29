@@ -2219,3 +2219,13 @@ testWithMultipleSeeds('newsBoundRotation - news bound rules go through the track
     assert.deepStrictEqual(run('rotate'), [3000, 3001, 3002, 3000]);
     assert.strictEqual(new Set(run('calculatedaily')).size, 1, 'Daily selection keeps one track');
 });
+
+testWithMultipleSeeds('timeSelectionShortList - time selection with only a few tracks', (seed) => {
+    const announcements = makeTracks(2, 'moderation', 3000, 20, ['Time']).map((t, i) => ({ ...t, title: `${21 + i} Uhr` }));
+    const result = executeShuffleFunction([...makeTracks(100, 'song', 1000, 200), ...announcements], {
+        duration: 14400, time: time,
+        scheduled: [{ tag: 'Time', selection: 'time', exclude: true, interval: 1, minute: 0 }]
+    }, [], seed);
+
+    assert.deepStrictEqual(result.filter(t => t.tags.includes('Time')).map(t => t.title), ['21 Uhr', '22 Uhr']);
+});

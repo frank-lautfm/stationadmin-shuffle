@@ -798,7 +798,8 @@ interface ShuffleOptions {
               log("schedule at " + ts.toLocaleString() + ": " + trackIdx + " of " + rule.tracks!.length + " " + track.title);
               selTracks.push(track);
               this.lastStartedAt[track.id] = ts.getTime();
-              trackIdx = (trackIdx + trackIdxInc) % rule.tracks!.length;
+              // negative indexes mark date / time pools and must not be changed
+              if (trackIdxInc > 0) trackIdx = (trackIdx + trackIdxInc) % rule.tracks!.length;
               scheduledElement.tracks = selTracks;
               if (track.type == SONG) {
                 scheduledElement.preBlockArtist = 'artistNormalized' in track
