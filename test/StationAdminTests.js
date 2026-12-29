@@ -2207,3 +2207,15 @@ testWithMultipleSeeds('spokenDateTags - date tags apply to preserved and linked 
         }
     }
 });
+
+testWithMultipleSeeds('newsBoundRotation - news bound rules go through the track list', (seed) => {
+    const run = (selection) => runNewsBound({ tag: 'Info', selection: selection, hour: -3 },
+        makeTracks(3, 'moderation', 3000, 30, ['Info']), seed).filter(t => t.tags.includes('Info')).map(t => t.id);
+
+    const random = run('random');
+    assert.strictEqual(random.length, 4, 'One item per news block expected');
+    assert.strictEqual(new Set(random.slice(0, 3)).size, 3, 'No early repetition: ' + random);
+
+    assert.deepStrictEqual(run('rotate'), [3000, 3001, 3002, 3000]);
+    assert.strictEqual(new Set(run('calculatedaily')).size, 1, 'Daily selection keeps one track');
+});

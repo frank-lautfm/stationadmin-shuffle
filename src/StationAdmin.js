@@ -617,6 +617,7 @@
      } else {
       track = pickTrack(hour);
       if (track == null || track == undefined) continue;
+      if (trackIdxInc > 0) trackIdx = (trackIdx + trackIdxInc) % rule.tracks.length;
      }
      this.scheduledTracks[i].tracks = [...this.scheduledTracks[i].tracks];
      if (rule.hour == -3) {

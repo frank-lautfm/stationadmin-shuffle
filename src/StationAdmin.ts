@@ -831,6 +831,8 @@ interface ShuffleOptions {
           } else {
             track = pickTrack(hour);
             if (track == null || track == undefined) continue;
+            // the next news block gets the next track ('random' and 'rotate' only)
+            if (trackIdxInc > 0) trackIdx = (trackIdx + trackIdxInc) % rule.tracks!.length;
           }
           // copy - all news blocks initially share the same array
           this.scheduledTracks[i].tracks = [...this.scheduledTracks[i].tracks!];
