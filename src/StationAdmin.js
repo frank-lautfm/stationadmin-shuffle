@@ -464,6 +464,14 @@
     dayFilter == day ||
     (dayFilter == -2 && day > 0 && day < 6) ||
     (dayFilter == -3 && (day == 0 || day == 6));
+   var introTracks = [];
+   if (
+    "introJingleId" in rule &&
+    rule.introJingleId in this.trackRuleEngine.boundTracks &&
+    "type" in this.trackRuleEngine.boundTracks[rule.introJingleId]
+   ) {
+    introTracks.push(this.trackRuleEngine.boundTracks[rule.introJingleId]);
+   }
    var dateMatches = [];
    var timeMatches = [];
    var pickTrack = (hour) => {
@@ -568,28 +576,13 @@
        type: "rule"
       };
       if (useLateSelection) {
-       var candidates = [];
-       if (
-        "introJingleId" in rule &&
-        rule.introJingleId in this.trackRuleEngine.boundTracks &&
-        "type" in this.trackRuleEngine.boundTracks[rule.introJingleId]
-       ) {
-        candidates.push(this.trackRuleEngine.boundTracks[rule.introJingleId]);
-       }
        scheduledElement.trackCandidates = rule.tracks.slice();
-       if (candidates.length > 0) {
-        scheduledElement.introTracks = candidates;
+       if (introTracks.length > 0) {
+        scheduledElement.introTracks = introTracks;
        }
        log("schedule late selection at " + ts.toLocaleString() + ": " + rule.tracks.length + " candidates");
       } else {
-       var selTracks = [];
-       if (
-        "introJingleId" in rule &&
-        rule.introJingleId in this.trackRuleEngine.boundTracks &&
-        "type" in this.trackRuleEngine.boundTracks[rule.introJingleId]
-       ) {
-        selTracks.push(this.trackRuleEngine.boundTracks[rule.introJingleId]);
-       }
+       var selTracks = introTracks.slice();
        var track = pickTrack(hours[i % 24]);
        if (track == null || track == undefined) continue;
        log("schedule at " + ts.toLocaleString() + ": " + trackIdx + " of " + rule.tracks.length + " " + track.title);
@@ -624,9 +617,9 @@
       if (track == null || track == undefined) continue;
       this.scheduledTracks[i].tracks = [...this.scheduledTracks[i].tracks];
       if (rule.hour == -3) {
-       this.scheduledTracks[i].tracks.unshift(track);
+       this.scheduledTracks[i].tracks.unshift(...introTracks, track);
       } else {
-       this.scheduledTracks[i].tracks.push(track);
+       this.scheduledTracks[i].tracks.push(...introTracks, track);
       }
      }
     }

@@ -2125,3 +2125,20 @@ testWithMultipleSeeds('newsBoundWeekday - day of a news bound rule is respected'
     assert.deepStrictEqual(run(1), [21, 22, 23], 'Monday rule must not run after midnight');
     assert.deepStrictEqual(run(2), [0], 'Tuesday rule must only run from midnight on');
 });
+
+testWithMultipleSeeds('newsBoundIntro - intro jingle of a news bound rule', (seed) => {
+    for (const hour of [-3, -4]) {
+        const result = runNewsBound({ tag: 'Info', selection: 'index', index: 1, hour: hour, introJingleId: 4000 },
+            [...makeTracks(1, 'moderation', 3000, 30, ['Info']), ...makeTracks(1, 'jingle', 4000, 10)], seed);
+        const ids = result.map(t => t.id);
+        const expected = hour == -3 ? [4000, 3000, 1] : [1, 4000, 3000];
+
+        assert.strictEqual(ids.filter(id => id === 1).length, 4, 'Four news blocks expected');
+        ids.forEach((id, i) => {
+            if (id === 1) {
+                const start = hour == -3 ? i - 2 : i;
+                assert.deepStrictEqual(ids.slice(start, start + 3), expected, 'Block for hour ' + hour);
+            }
+        });
+    }
+});
