@@ -89,6 +89,8 @@
      return this.normalizeTerm(track.artist).includes(rule.term);
     case "title":
      return this.normalizeTerm(track.title).includes(rule.term);
+    case "album":
+     return this.normalizeTerm(track.album).includes(rule.term);
     case "artist_title":
      return this.normalizeTerm(track.artist + " " + track.title).includes(rule.term);
     default:

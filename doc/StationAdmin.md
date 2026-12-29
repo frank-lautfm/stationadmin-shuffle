@@ -309,7 +309,7 @@ Track rules bind a specific track (typically a jingle or moderation clip) to son
 ```javascript
 {
   trackId: Number,         // ID of the track to insert (must be in the input tracks array)
-  filterType: String,      // 'tag' | 'artist' | 'title' | 'artist_title'
+  filterType: String,      // 'tag' | 'artist' | 'title' | 'artist_title' | 'album'
   filter: String,          // Tag name, or search term (matched as substring, case-insensitive)
   position: String,        // 'before' | 'after'
   minDistance: Number,     // Minimum minutes between applications of this rule
@@ -646,7 +646,7 @@ The assembly loop runs until the playlist duration is met or the song pool is ex
   trackRules: [
     {
       trackId: 999,
-      filterType: 'artist',     // 'tag' | 'artist' | 'title' | 'artist_title'
+      filterType: 'artist',     // 'tag' | 'artist' | 'title' | 'artist_title' | 'album'
       filter: 'Taylor Swift',
       position: 'before',       // 'before' | 'after'
       minDistance: 60,

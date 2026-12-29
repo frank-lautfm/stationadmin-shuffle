@@ -2079,3 +2079,20 @@ testWithMultipleSeeds('preserveAllJingles - playlist starting with a jingle', (s
     assert.strictEqual(result[0].id, opener.id, 'Jingle before the first song must open the show');
     assert.strictEqual(result[4].id, second.id, 'Jingle after the third song must keep its position');
 });
+
+testWithMultipleSeeds('trackRuleAlbum - jingle bound to an album', (seed) => {
+    const songs = makeTracks(20, 'song', 1000, 200);
+    songs[3].album = 'Greatest Hits (Deluxe)';
+    const jingle = makeTracks(1, 'jingle', 2000, 10)[0];
+    const opts = {
+        duration: 3600, time: time, trackRuleGroups: {},
+        trackRules: [{ filter: 'greatest hits', filterType: 'album', groupName: 'g', minDistance: 0, trackId: jingle.id, position: 'before' }]
+    };
+
+    const result = executeShuffleFunction([...songs, jingle], opts, [], seed);
+
+    const idx = result.findIndex(t => t.id === songs[3].id);
+    assert.ok(idx > 0, 'Song of the album must be played');
+    assert.strictEqual(result[idx - 1].id, jingle.id, 'Bound jingle must precede the album song');
+    assert.strictEqual(result.filter(t => t.id === jingle.id).length, 1, 'Jingle only for the album song');
+});

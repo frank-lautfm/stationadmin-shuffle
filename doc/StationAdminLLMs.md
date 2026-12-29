@@ -194,7 +194,7 @@ So wird verglichen:
 | Künstler | Teilstring, ohne Groß-/Kleinschreibung, Leer- und Sonderzeichen. „Foo“ trifft „Foo feat. Bar“, aber auch „Foofighter“. |
 | Künstler + Titel | Teilstring in „Künstler Titel“. |
 | Tag | exakter Tagname einschließlich Groß-/Kleinschreibung |
-| Album | **Wird auf dem Server nicht unterstützt, die Regel greift nie.** Stattdessen die Titel des Albums taggen und Typ „Tag“ verwenden. |
+| Album | Teilstring im Albumnamen, ohne Groß-/Kleinschreibung, Leer- und Sonderzeichen. Titel ohne Albumangabe treffen nicht. |
 
 Verhalten im Detail:
 
@@ -632,7 +632,7 @@ Tag `Neu` vergeben und unter *Bevorzugte Titel* auf „viel häufiger“ setzen.
 | Opener fehlt | Jingle steht nicht an erster Stelle; Option aus; Tag-Pattern enthält Jingles; Sendung beginnt mit Nachrichten |
 | Werbetrigger fehlen | Trigger nicht in der Playlist |
 | Werbetrigger um :15 und :45 statt an der gewünschten Position | Option „Werbetrigger … einfügen“ im Profil ausgeschaltet, Trigger aber in der Playlist |
-| Gebundenes Jingle läuft nicht | Jingle nicht in der Playlist; Typ „Album“; Mindestabstand der Regel oder Gruppe |
+| Gebundenes Jingle läuft nicht | Jingle nicht in der Playlist; Mindestabstand der Regel oder Gruppe |
 | Gebundenes Jingle läuft bei allen Songs | Suchbegriff ohne lateinische Buchstaben oder Ziffern oder sehr kurz |
 | Programmelement läuft nicht | Tracks nicht in der Playlist; falscher Typ unter „Spiele einen“; Datumstag; Sendung läuft zur Zeit nicht; „regelmäßig + einmalig“ mit verstrichener Minute; Songs mit „zufälliger Track“ an Nachrichten gebunden |
 | Programmelement läuft an falschen Tagen | an Nachrichten gebunden, dort gilt der Wochentag nicht |
