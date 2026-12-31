@@ -2288,3 +2288,57 @@ testWithMultipleSeeds('boundModerationsMultipleIterations - bound moderations ne
         }
     }
 });
+
+// Splits a sequence into full cycles of the given length and checks that each one contains every id once
+function assertJingleCycles(ids, count) {
+    const cycles = [];
+    for (let i = 0; i + count <= ids.length; i += count) {
+        const cycle = ids.slice(i, i + count);
+        assert.strictEqual(new Set(cycle).size, count, `Jingle repeated within a cycle: ${cycle}`);
+        cycles.push(cycle.join());
+    }
+    assert.ok(cycles.length >= 3, 'Not enough jingle cycles to check the order');
+    return cycles;
+}
+
+const runJinglePattern = (jingles, tagPattern, jingleOrder, seed) => executeShuffleFunction(
+    [...makeTracks(100, 'song', 1000, 200), ...jingles],
+    { duration: 14400, tagPattern: tagPattern, jingleOrder: jingleOrder, time: time }, [], seed)
+    .filter(t => t.type === 'jingle');
+
+testWithMultipleSeeds('patternJingleOrder - preserve, shuffle and shuffle_repeat', (seed) => {
+    const jingles = makeTracks(6, 'jingle', 2000, 10);
+    const run = (order) => assertJingleCycles(runJinglePattern(jingles, ['song', 'jingle'], order, seed).map(t => t.id), 6);
+    const original = jingles.map(t => t.id).join();
+
+    assert.ok(run('preserve').every(c => c === original), 'Original order must be kept');
+    const cycles = run('shuffle');
+    assert.notStrictEqual(cycles[0], original, 'Jingles must be shuffled');
+    assert.strictEqual(new Set(cycles).size, 1, 'Jingles must be shuffled only once');
+    // shuffle_repeat is the default
+    for (const order of ['shuffle_repeat', undefined]) {
+        assert.ok(new Set(run(order)).size > 1, 'Jingles must be shuffled again after each cycle');
+    }
+});
+
+testWithMultipleSeeds('patternJingleOrderTags - each pattern tag has its own jingle cycle', (seed) => {
+    const jingles = [...makeTracks(5, 'jingle', 2000, 10, ['A']), ...makeTracks(3, 'jingle', 3000, 10, ['B'])];
+    const result = runJinglePattern(jingles, ['song', 'A', 'song', 'B'], 'shuffle_repeat', seed);
+
+    for (const [tag, count] of [['A', 5], ['B', 3]]) {
+        const cycles = assertJingleCycles(result.filter(t => t.tags.includes(tag)).map(t => t.id), count);
+        assert.ok(new Set(cycles).size > 1, `Jingles with tag ${tag} must be shuffled again`);
+    }
+});
+
+testWithMultipleSeeds('patternJingleOrderOverlap - overlapping tags neither starve nor directly repeat jingles', (seed) => {
+    const jingles = [...makeTracks(5, 'jingle', 2000, 10), ...makeTracks(2, 'jingle', 3000, 10, ['X'])];
+    const ids = runJinglePattern(jingles, ['song', 'jingle', 'X'], 'shuffle_repeat', seed).map(t => t.id);
+
+    for (const jingle of jingles) {
+        assert.ok(ids.filter(id => id === jingle.id).length >= 3, `Jingle ${jingle.id} is played too rarely`);
+    }
+    for (let i = 1; i < ids.length; i++) {
+        assert.notStrictEqual(ids[i], ids[i - 1], 'Jingle played twice in a row');
+    }
+});

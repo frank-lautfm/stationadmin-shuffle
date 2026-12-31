@@ -214,7 +214,7 @@
    this.lastNewsStarted = 0;
    this.startsWithNews = false;
    this.lastStartedAt = {};
-   this.jingleOrder = opts.jingleOrder;
+   this.jingleOrder = opts.jingleOrder ?? "shuffle_repeat";
    this.jingleInterval = opts.jingleInterval;
    this.adJingleCollisionStrategy = opts.adJingleCollisionStrategy ?? "keep_both";
    this.adPositions = opts.adPositions != null && opts.adPositions.length > 1 ? opts.adPositions : [15, 45];
@@ -263,11 +263,7 @@
     this.pushScheduledJingle(this.firstJingle, startTime);
     return;
    }
-   var jingleOrder = "shuffle";
-   if (this.jingleOrder !== undefined) {
-    jingleOrder = this.jingleOrder;
-   }
-   if (jingleOrder != "preserve") {
+   if (this.jingleOrder != "preserve") {
     shuffle(this.jingles);
    }
    var jingleIntervalMin = 0;
@@ -336,7 +332,7 @@
     jingleIdx++;
     if (jingleIdx == this.jingles.length) {
      jingleIdx = 0;
-     if (jingleOrder == "shuffle_repeat") {
+     if (this.jingleOrder == "shuffle_repeat") {
       shuffle(this.jingles);
      }
     }
@@ -1557,12 +1553,42 @@
    }
    return null;
   }
+  consumeShuffledJingle(songPool, playedIdx) {
+   this.patternIndexPtr = this.indexTracks(songPool, this.patternIndexPtr);
+   for (var tag in patternTags) {
+    var candidates = this.patternIndex[tag];
+    if (!candidates.includes(playedIdx)) continue;
+    candidates = candidates.filter((idx) => idx != playedIdx);
+    if (!candidates.some((idx) => songPool[idx]?.type == JINGLE)) {
+     var cycle = [];
+     for (var i = 0; i < songPool.length; i++) {
+      var track = songPool[i];
+      if (track != null && track.type == JINGLE && (tag == JINGLE || track.tags.includes(tag))) {
+       cycle.push(i);
+      }
+     }
+     shuffle(cycle);
+     if (cycle.length > 1 && cycle[0] == playedIdx) {
+      var swapIdx = 1 + Math.floor(random() * (cycle.length - 1));
+      cycle[0] = cycle[swapIdx];
+      cycle[swapIdx] = playedIdx;
+     }
+     candidates = candidates.concat(cycle);
+    }
+    this.patternIndex[tag] = candidates;
+   }
+  }
   consumeTrack(songPool) {
    var selection = this.lastSelection;
-   var track = songPool[selection.candidates[selection.index]];
-   songPool.push(track);
-   songPool[selection.candidates[selection.index]] = null;
-   selection.candidates.splice(selection.index, 1);
+   var poolIdx = selection.candidates[selection.index];
+   var track = songPool[poolIdx];
+   if (track.type == JINGLE && scheduler.jingleOrder == "shuffle_repeat") {
+    this.consumeShuffledJingle(songPool, poolIdx);
+   } else {
+    songPool.push(track);
+    songPool[poolIdx] = null;
+    selection.candidates.splice(selection.index, 1);
+   }
    this.patternFailed = 0;
    tagPatternPtr = (tagPatternPtr + 1) % tagPattern.length;
   }
@@ -1805,7 +1831,9 @@
  if (usePatternIndex) {
   activeSelector = tagPatternSelector;
   selector = tagPatternSelector;
-  shuffle(scheduler.jingles);
+  if (scheduler.jingleOrder != "preserve") {
+   shuffle(scheduler.jingles);
+  }
   songPool = songPool.concat(scheduler.jingles);
   tagPatternSelector.initializePatternIndex(songPool);
  } else {

@@ -223,7 +223,7 @@ Jingles werden automatisch gleichmäßig über die gesamte Sendezeit verteilt.
 | Einstellung | Was sie bewirkt | Standard |
 |-------------|-----------------|---------|
 | `jingleInterval` | Abstand zwischen Jingles in Minuten (0 = automatisch gleichmäßig verteilen) | 0 |
-| `jingleOrder` | Reihenfolge der Jingles: `shuffle` (zufällig), `shuffle_repeat` (nach jedem Durchlauf neu mischen), `preserve` (Originalreihenfolge) | shuffle |
+| `jingleOrder` | Reihenfolge der Jingles: `shuffle` (zufällig), `shuffle_repeat` (nach jedem Durchlauf neu mischen), `preserve` (Originalreihenfolge) | shuffle_repeat |
 | `preserveAllJingles` | Wenn aktiviert: Jingles bleiben an ihrer ursprünglichen Position | aus |
 | `protectFirstJingle` | Der erste Jingle in der Liste wird immer als Eröffnungs-Jingle reserviert | aus |
 | `firstJingleAfterNews` | Nach jeder Nachrichtensendung wird der Eröffnungs-Jingle gespielt | an |
@@ -356,6 +356,8 @@ tagPattern: ['song', 'song', 'jingle']
 → Die Playlist folgt immer dem Muster: Song – Song – Jingle – Song – Song – Jingle – …
 
 Das ist nützlich, wenn du eine sehr gleichmäßige Struktur möchtest. Der Station Admin Shuffle wählt dabei immer den besten verfügbaren Titel für die jeweilige Position aus.
+
+Die Reihenfolge der Jingles im Muster richtet sich nach `jingleOrder`. Bei `shuffle_repeat` werden die Jingles eines Tags neu gemischt, sobald alle einmal gelaufen sind.
 
 ---
 

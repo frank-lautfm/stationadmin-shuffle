@@ -106,7 +106,7 @@ Für das Server-Shuffle wird nur ein Profil vom Typ „Shuffeln auf dem Server m
 | (Option nicht angekreuzt) | `jingleInterval`: 0 | Jingles werden gleichmäßig verteilt: Sendedauer ÷ Anzahl Jingles. Jedes Jingle läuft ungefähr einmal. |
 | **Jingles generell nicht verschieben** | `preserveAllJingles`: 1 / 0 | Jingles behalten ihre Position: Ein Jingle nach dem 5. Song der Playlist läuft nach dem 5. Song der Sendung. Schließt die beiden anderen Optionen aus; `jingleInterval`, `jingleOrder` und `protectFirstJingle` entfallen dann. |
 
-`jingleOrder` ist nicht einstellbar und immer `shuffle_repeat` (nach jedem Durchlauf neu mischen).
+`jingleOrder` ist nicht einstellbar und immer `shuffle_repeat` (nach jedem Durchlauf neu mischen). Das gilt auch für Jingles, die über ein Tag-Pattern platziert werden (Kapitel 6.1).
 
 Verhalten im Detail:
 
@@ -324,6 +324,8 @@ Ein festes, sich wiederholendes Muster („Stundenuhr“). Links stehen die verf
 |---|---|
 | enthält `jingle` oder ein Tag, das auch ein Jingle trägt | nur nach Muster. Jingle-Abstand und geschützter Opener aus den Grundeinstellungen entfallen; das Opener-Jingle läuft dann gar nicht. |
 | enthält keine Jingles | wie in den Grundeinstellungen |
+
+Sind alle Jingles eines Tags (bzw. bei `jingle` alle Jingles) einmal gelaufen, werden sie neu gemischt. Ein neuer Durchlauf beginnt nie mit dem zuletzt gespielten Jingle, außer es gibt nur eines.
 
 Damit die Position `jingle` funktioniert, darf „Jingles generell nicht verschieben“ nicht aktiv sein. Für die Position `moderation` muss „Wortbeiträge“ auf „zufällig verteilen“ stehen.
 
@@ -1097,7 +1099,7 @@ interface ShuffleOptions {
     startsWithNews: boolean = false;
     lastStartedAt: { [id: number]: number } = {};
     private trackRuleEngine: TrackRuleEngine;
-    jingleOrder: string = opts.jingleOrder;
+    jingleOrder: string = opts.jingleOrder ?? 'shuffle_repeat';
     jingleInterval: number = opts.jingleInterval;
     adJingleCollisionStrategy: string = opts.adJingleCollisionStrategy ?? 'keep_both';
     adPositions: number[] = opts.adPositions != null && opts.adPositions.length > 1 ? opts.adPositions : [15, 45];
@@ -1153,11 +1155,7 @@ interface ShuffleOptions {
         return;
       }
 
-      var jingleOrder = 'shuffle';
-      if (this.jingleOrder !== undefined) {
-        jingleOrder = this.jingleOrder;
-      }
-      if (jingleOrder != 'preserve') {
+      if (this.jingleOrder != 'preserve') {
         shuffle(this.jingles);
       }
 
@@ -1235,7 +1233,7 @@ interface ShuffleOptions {
         jingleIdx++;
         if (jingleIdx == this.jingles.length) {
           jingleIdx = 0;
-          if (jingleOrder == 'shuffle_repeat') {
+          if (this.jingleOrder == 'shuffle_repeat') {
             shuffle(this.jingles);
           }
         }
@@ -2565,13 +2563,52 @@ interface ShuffleOptions {
       return null;
     }
 
+    // jingleOrder 'shuffle_repeat': every pattern tag has its own jingle cycle. A played jingle keeps
+    // its place in the pool, but is removed from the candidates of all its tags. As soon as a tag has
+    // no unplayed jingles left, all of its jingles are added again in a new random order.
+    private consumeShuffledJingle(songPool: (Track | null)[], playedIdx: number): void {
+      // index re-added tracks first, so that they stay in front of the new jingle cycle
+      this.patternIndexPtr = this.indexTracks(songPool, this.patternIndexPtr);
+
+      for (var tag in patternTags) {
+        var candidates = this.patternIndex![tag];
+        if (!candidates.includes(playedIdx)) continue;
+
+        candidates = candidates.filter(idx => idx != playedIdx);
+        if (!candidates.some(idx => songPool[idx]?.type == JINGLE)) {
+          var cycle: number[] = [];
+          for (var i = 0; i < songPool.length; i++) {
+            var track = songPool[i];
+            if (track != null && track.type == JINGLE && (tag == JINGLE || track.tags.includes(tag))) {
+              cycle.push(i);
+            }
+          }
+          shuffle(cycle);
+          if (cycle.length > 1 && cycle[0] == playedIdx) {
+            // do not start the new cycle with the jingle that has just been played
+            var swapIdx = 1 + Math.floor(random() * (cycle.length - 1));
+            cycle[0] = cycle[swapIdx];
+            cycle[swapIdx] = playedIdx;
+          }
+          candidates = candidates.concat(cycle);
+        }
+        this.patternIndex![tag] = candidates;
+      }
+    }
+
     consumeTrack(songPool: (Track | null)[]): void {
       var selection = this.lastSelection;
-      var track = songPool[selection.candidates[selection.index]];
-      // Re-add track at end for potential reuse
-      songPool.push(track!);
-      songPool[selection.candidates[selection.index]] = null;
-      selection.candidates.splice(selection.index, 1);
+      var poolIdx = selection.candidates[selection.index];
+      var track = songPool[poolIdx]!;
+      if (track.type == JINGLE && scheduler.jingleOrder == 'shuffle_repeat') {
+        this.consumeShuffledJingle(songPool, poolIdx);
+      }
+      else {
+        // Re-add track at end for potential reuse
+        songPool.push(track);
+        songPool[poolIdx] = null;
+        selection.candidates.splice(selection.index, 1);
+      }
       this.patternFailed = 0;
       tagPatternPtr = (tagPatternPtr + 1) % tagPattern.length;
     }
@@ -2598,12 +2635,12 @@ interface ShuffleOptions {
 
   // basic array shuffle function
   // source: http://stackoverflow.com/questions/6274339/how-can-i-shuffle-an-array-in-javascript
-  function shuffle(a: Track[]): void {
+  function shuffle<T>(a: T[]): void {
     partialShuffle(a, a.length);
   }
 
-  function partialShuffle(a: Track[], len: number): void {
-    var j: number, x: Track, i: number;
+  function partialShuffle<T>(a: T[], len: number): void {
+    var j: number, x: T, i: number;
     for (i = len; i; i--) {
       j = Math.floor(random() * i);
       x = a[i - 1];
@@ -2882,7 +2919,9 @@ interface ShuffleOptions {
 
     // Build pattern index for tag pattern mode
     // Merge jingles into songPool for pattern-based selection
-    shuffle(scheduler.jingles);
+    if (scheduler.jingleOrder != 'preserve') {
+      shuffle(scheduler.jingles);
+    }
     songPool = songPool.concat(scheduler.jingles);
 
     tagPatternSelector.initializePatternIndex(songPool);

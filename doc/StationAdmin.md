@@ -209,7 +209,7 @@ When the full `pattern` sequence is matched, the next song selected must satisfy
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `jingleOrder` | String | `'shuffle'` | `'shuffle'` — shuffle once; `'shuffle_repeat'` — re-shuffle after each full cycle; `'preserve'` — keep original order |
+| `jingleOrder` | String | `'shuffle_repeat'` | `'shuffle'` — shuffle once; `'shuffle_repeat'` — re-shuffle after each full cycle; `'preserve'` — keep original order. Also applies to jingles placed by `tagPattern`, where each pattern tag has its own cycle |
 | `jingleInterval` | Number | `0` | Minutes between jingles (0 = auto: evenly distribute across duration) |
 | `preserveAllJingles` | Number | `0` | If non-zero, keep all jingles at their original positions (relative to song count) |
 | `protectFirstJingle` | Boolean | `false` | If true, the first jingle in the input array is reserved as `firstJingle` and never removed |
@@ -577,7 +577,7 @@ The assembly loop runs until the playlist duration is met or the song pool is ex
 
 - **Simple mode** (no `tagPattern`): `SimpleTrackSelector` iterates the song pool sequentially, checking up to 6 candidates for artist blocking, tag sequence rules, and track name similarity. The best candidate (lowest penalty) is selected.
 
-- **Tag pattern mode** (`tagPattern` set): `TagPatternTrackSelector` maintains an index of pool positions by tag/type. At each step, it looks up candidates for the current pattern position, applies artist blocking and track name checks, and selects the best. After consuming a track, it re-appends it to the pool for potential reuse. The pattern pointer advances cyclically. The loop ends when the pattern fails to find any candidate `tagPattern.length` times in a row.
+- **Tag pattern mode** (`tagPattern` set): `TagPatternTrackSelector` maintains an index of pool positions by tag/type. At each step, it looks up candidates for the current pattern position, applies artist blocking and track name checks, and selects the best. After consuming a track, it re-appends it to the pool for potential reuse. Jingles start in the order given by `jingleOrder`; with `'shuffle_repeat'`, the jingles of a pattern tag are re-shuffled as soon as all of them have been played, and a new cycle never starts with the jingle just played (unless it is the only one). The pattern pointer advances cyclically. The loop ends when the pattern fails to find any candidate `tagPattern.length` times in a row.
 
 **Per-iteration steps:**
 
